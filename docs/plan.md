@@ -4,15 +4,36 @@
 
 Требование задания — TypeSpec-контракт → OpenAPI → SDK фронтенда.
 
-| Слой | Выбор | Почему |
-|---|---|---|
-| Контракт | TypeSpec → OpenAPI 3.1 (`@typespec/openapi3`) | официальный emitter, ядро задания |
-| Бекенд | Node + Hono + TypeScript | лёгкий; типы из той же OpenAPI (`openapi-typescript`), zod-валидация |
-| Фронтенд | Vite + React + TypeScript | SPA без SSR — Next.js избыточен |
-| SDK клиента | `@hey-api/openapi-ts` | зрелый генератор TS-клиента из OpenAPI (проверено; альтернативы: orval, openapi-fetch) |
-| Хранение | в памяти + async-мьютекс | Node однопоточен, но между проверкой слота и записью есть `await`; мьютекс сериализует букинг — гонки двух одновременных запросов решены без БД; ограничение «перезапуск сбрасывает» — в README |
-| Тесты | Vitest | юниты логики слотов + интеграционные API + тест гонки |
-| Деплой | Render (один сервис: API + собранная статика) | просто, бесплатно, без CORS |
+| Слой        | Выбор                                         | Почему                                                                                                                                                                                          |
+| ----------- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Контракт    | TypeSpec → OpenAPI 3.1 (`@typespec/openapi3`) | официальный emitter, ядро задания                                                                                                                                                               |
+| Бекенд      | Node + Hono + TypeScript                      | лёгкий; типы из той же OpenAPI (`openapi-typescript`), zod-валидация                                                                                                                            |
+| Фронтенд    | Vite + React + TypeScript + **Mantine**       | SPA без SSR; у Mantine готовый Calendar/DatePicker — под сценарий букинга                                                                                                                       |
+| SDK клиента | `@hey-api/openapi-ts`                         | зрелый генератор TS-клиента из OpenAPI (проверено; альтернативы: orval, openapi-fetch)                                                                                                          |
+| Хранение    | в памяти + async-мьютекс                      | Node однопоточен, но между проверкой слота и записью есть `await`; мьютекс сериализует букинг — гонки двух одновременных запросов решены без БД; ограничение «перезапуск сбрасывает» — в README |
+| Тесты       | Vitest                                        | дымовый тест на каркасе, юниты и интеграция — с фичами                                                                                                                                          |
+| Деплой      | Render (один сервис: API + собранная статика) | просто, бесплатно, без CORS                                                                                                                                                                     |
+
+## Инструменты проверок (по dev-quality-gates)
+
+Подборка: `github.com/mokevnin/dev-quality-gates` (бывший dev-guardrails), инструкция агента — `docs/adopt.md`.
+
+| Задача                    | Инструмент                                                                                 |
+| ------------------------- | ------------------------------------------------------------------------------------------ |
+| Toolchain, версии, задачи | mise (node 26.13.0, hk, jactionlint, typos; experimental = true, pitchfork для daemons)    |
+| Git-хуки                  | hk (`hk.pkl`): pre-commit — быстрые проверки staged-файлов + commitlint; pre-push — полные |
+| Lint + формат             | Oxlint + oxfmt (рекомендация подборки; вместо ESLint+Prettier)                             |
+| Типы                      | `tsc --noEmit` strict (server + web)                                                       |
+| Тесты                     | Vitest, дымовый тест: приложение поднимается и отвечает                                    |
+| Неиспользуемое            | Knip (проверить шум на каркасе)                                                            |
+| OpenAPI lint              | vacuum — подключить на шаге контракта                                                      |
+| CI lint                   | jactionlint                                                                                |
+| Опечатки                  | typos                                                                                      |
+| Коммиты                   | Conventional Commits, commitlint в хуке; release-please — после первой фичи                |
+
+Не берём на каркасе: StrykerJS (мутационное — появятся фичи), OSV-Scanner/Betterleaks (секретов нет, скан по расписанию позже), dependency-cruiser/syncpack (архитектурных правил нет), agnix/rumdl/lychee (доков мало).
+
+Одна команда проверок: `mise run check` = oxlint + oxfmt --check + tsc + vitest. Её же вызывает CI (на push) и pre-push хук. Схема уровней — по patterns.md подборки.
 
 Оговорка: первоклассного генератора серверных маршрутов из OpenAPI в TS-мире нет — бекенд пишется по контракту, типы генерируются, соответствие проверяется тестами (путь, разрешённый заданием).
 
@@ -47,12 +68,20 @@ GET    /api/bookings                   — предстоящие (владел�
 
 ## Шаги
 
-1. Monorepo npm workspaces: `specs/`, `server/`, `web/` ✅ (скелет)
-2. TypeSpec-контракт → emit `openapi.yaml` в репо
-3. Генерация: SDK в `web/`, типы в `server/`
+1. **Каркас приложения** (по официальным getting started Hono / Vite / Mantine):
+   - `mise` + активация; `mise.toml`: инструменты, задачи (`install`/`dev`/`check`/`test`/`build`), hooks, daemons (server+web через pitchfork, experimental)
+   - `server/` — Hono + TS strict, `GET /api/health`, вход `@hono/node-server`
+   - `web/` — Vite + React + TS + Mantine, стартовая страница
+   - дымовый тест (Vitest, `app.request('/api/health')`), oxlint + oxfmt, Knip, typos, jactionlint
+   - `hk.pkl`: pre-commit (быстрые + commitlint), pre-push (полные)
+   - `.github/workflows/ci.yml`: на push → mise + `mise run check` (hexlet-check.yml не трогаем)
+   - `/init` → AGENTS.md (сократить: команды, устройство, Conventional Commits, «генерированное не правится руками»)
+   - доказать, что проверки падают на нарушении (adopt.md §6)
+2. TypeSpec-контракт → emit `openapi.yaml` в репо (+ vacuum lint спеки)
+3. Генерация: SDK в `web/`, типы в `server/` (generated-code gate в CI)
 4. Сервер: in-memory стор, логика слотов (окно/часы/шаг), мьютексный букинг, 409 на пересечение
 5. Тесты: слоты, пересечения (частичное / разные типы / подряд), гонка 2×`Promise.all`
-6. UI: три экрана, минимальный стиль
+6. UI: три экрана, Mantine (Calendar для выбора дня)
 7. README: установка, сценарий (уже есть), ограничение про память
 8. Деплой на Render
 
