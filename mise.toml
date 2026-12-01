@@ -1,0 +1,42 @@
+[settings]
+experimental = true
+
+[tools]
+hk = "2.15.0"
+jactionlint = "2.7.0"
+node = "26.13.0"
+"npm:knip" = "latest"
+"npm:oxfmt" = "latest"
+"npm:oxlint" = "latest"
+pitchfork = "2.36.0"
+shellcheck = "latest"
+typos = "1.52.2"
+
+[tasks.install]
+run = "npm install"
+
+[tasks.dev]
+run = "npm run dev"
+
+[tasks.build]
+run = "npm run build"
+
+[tasks.lint]
+run = "npm run lint"
+
+[tasks.test]
+run = "npm test"
+
+[tasks.check]
+run = "hk check --all"
+
+[tasks.typecheck]
+run = "npm run typecheck"
+
+[daemons.server]
+run = "exec npm run dev -w server"
+ready_port = 3000
+
+[daemons.web]
+run = "exec npm run dev -w web"
+ready_port = 5173
