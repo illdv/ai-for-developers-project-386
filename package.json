@@ -1,19 +1,17 @@
 {
   "name": "call-calendar",
   "private": true,
-  "type": "module",
   "workspaces": [
-    "specs",
     "server",
     "web"
   ],
+  "type": "module",
   "scripts": {
-    "spec:compile": "npm run compile -w specs",
-    "sdk:generate": "npm run generate -w web",
-    "types:generate": "npm run generate -w server",
-    "generate": "npm run spec:compile && npm run sdk:generate && npm run types:generate",
     "dev": "npm run dev -w server & npm run dev -w web",
-    "test": "npm run test -w server",
-    "build": "npm run build -w web"
+    "build": "npm run build -w server && npm run build -w web",
+    "lint": "oxlint && oxfmt --check",
+    "lint:fix": "oxlint --fix && oxfmt",
+    "typecheck": "npm run typecheck -w server && npm run typecheck -w web",
+    "test": "npm test -w server"
   }
 }

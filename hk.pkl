@@ -1,0 +1,46 @@
+amends "hk:/Config.pkl"
+import "hk:/Builtins.pkl"
+
+local fast = new Mapping<String, Step> {
+  ["ox_lint"] = Builtins.ox_lint
+  ["oxfmt"] = Builtins.oxfmt
+  ["typos"] = Builtins.typos
+}
+
+local all = (fast) {
+  ["jactionlint"] = Builtins.jactionlint
+  ["knip"] = Builtins.knip
+  ["typecheck"] {
+    glob = List("server/**/*.ts", "web/**/*.tsx", "web/**/*.ts")
+    check = "npm run typecheck"
+    batch = true
+  }
+  ["test"] {
+    glob = List("server/**/*.ts")
+    check = "npm test"
+    batch = true
+  }
+}
+
+hooks {
+  ["pre-commit"] {
+    fix = true
+    stash = "git"
+    steps = fast
+  }
+  ["commit-msg"] {
+    steps {
+      ["conventional-commit"] = Builtins.check_conventional_commit
+    }
+  }
+  ["pre-push"] {
+    steps = all
+  }
+  ["check"] {
+    steps = all
+  }
+  ["fix"] {
+    fix = true
+    steps = all
+  }
+}
