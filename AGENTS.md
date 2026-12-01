@@ -3,19 +3,23 @@
 ## Команды
 
 - `mise run check` — все проверки (oxlint, oxfmt, typos, jactionlint, knip, typecheck, тесты). Должна быть зелёной до завершения любой задачи.
-- `mise run dev` — запуск сервера и веба; `mise daemons start` / `mise daemons stop` — то же как фоновые процессы, `mise daemons ls` — статус.
-- `mise run install` — установка npm-зависимостей (после смены package.json).
-- Точечные: `npm run lint`, `npm run typecheck`, `npm test -w server`, `mise run build`.
+- `mise run dev` — сервер (3000) и веб (5173). Фоном: `mise daemons start` / `mise daemons stop` / `mise daemons ls`.
+- `mise run install` — npm-зависимости; `mise run build` — сборка обоих пакетов.
+- Точечно: `npm run lint`, `npm run typecheck`, `npm test -w server`.
+
+## Гетчи окружения
+
+- В неинтерактивном shell (агент, CI-скрипты) mise нет в PATH — вызывай `~/.local/bin/mise` или `mise exec -- <команда>`.
+- oxlint, oxfmt и knip — инструменты mise (версии в `mise.toml`), НЕ npm-зависимости. Не добавляй их в package.json.
+- После чистой установки `node_modules` esbuild может не запуститься: `npm install-scripts approve esbuild && npm rebuild esbuild`.
 
 ## Устройство
 
-- Монорепо npm workspaces: `server/` — Hono API (порт 3000), `web/` — Vite + React + Mantine (порт 5173), `specs/` — TypeSpec-контракт.
-- Версии инструментов зафиксированы в `mise.toml` (node, oxlint, oxfmt, knip, typos, jactionlint, shellcheck, hk, pitchfork). Не добавляй их в npm-зависимости.
+- Монорепо npm workspaces: `server/` — Hono API (entry `src/index.ts`, приложение в `src/app.ts`), `web/` — Vite + React + Mantine.
 - Git-хуки — hk (`hk.pkl`): pre-commit форматирует staged-файлы, commit-msg проверяет формат сообщения, pre-push гоняет полные проверки.
-- API-контракт — источник истины: `specs/` (TypeSpec) → OpenAPI → SDK `web/` и типы `server/`. Генерированные файлы не правятся руками.
+- Времена в API — строки ISO в таймзоне владельца Europe/Moscow; правила окна бронирования — в README.md и docs/plan.md.
 
 ## Правила
 
-- Коммиты — Conventional Commits: `feat:`, `fix:`, `docs:`, `build:`, `ci:`, `chore:`.
-- Не отключай правила линтеров, чтобы пройти проверку. Исключение — узкое (файл + правило), с причиной и согласием человека.
-- Времена в API — строки ISO в таймзоне владельца Europe/Moscow (правила окна бронирования — в README и docs/plan.md).
+- Коммиты — Conventional Commits: `feat:`, `fix:`, `docs:`, `build:`, `ci:`, `test:`, `chore:`.
+- Не отключай правила линтеров ради прохождения проверки. Исключение — узкое (файл + правило), с причиной и согласием человека.
