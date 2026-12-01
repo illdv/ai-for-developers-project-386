@@ -1,6 +1,9 @@
 [settings]
 experimental = true
 
+[hooks.enter]
+run = "mise install"
+
 [tools]
 hk = "2.15.0"
 jactionlint = "2.7.0"
