@@ -18,18 +18,18 @@
 
 Подборка: `github.com/mokevnin/dev-quality-gates` (бывший dev-guardrails), инструкция агента — `docs/adopt.md`.
 
-| Задача                    | Инструмент                                                                                 |
-| ------------------------- | ------------------------------------------------------------------------------------------ |
-| Toolchain, версии, задачи | mise (node 26.13.0, hk, jactionlint, typos; experimental = true, pitchfork для daemons)    |
-| Git-хуки                  | hk (`hk.pkl`): pre-commit — быстрые проверки staged-файлов + commitlint; pre-push — полные |
-| Lint + формат             | Oxlint + oxfmt (рекомендация подборки; вместо ESLint+Prettier)                             |
-| Типы                      | `tsc --noEmit` strict (server + web)                                                       |
-| Тесты                     | Vitest, дымовый тест: приложение поднимается и отвечает                                    |
-| Неиспользуемое            | Knip (проверить шум на каркасе)                                                            |
-| OpenAPI lint              | vacuum — подключить на шаге контракта                                                      |
-| CI lint                   | jactionlint                                                                                |
-| Опечатки                  | typos                                                                                      |
-| Коммиты                   | Conventional Commits, commitlint в хуке; release-please — после первой фичи                |
+| Задача                    | Инструмент                                                                                                                |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Toolchain, версии, задачи | mise (node 26.13.0, hk, jactionlint, typos; experimental = true, pitchfork для daemons). Все версии — точные, не `latest` |
+| Git-хуки                  | hk (`hk.pkl`): pre-commit — быстрые проверки staged-файлов + commitlint; pre-push — полные                                |
+| Lint + формат             | Oxlint + oxfmt (рекомендация подборки; вместо ESLint+Prettier)                                                            |
+| Типы                      | `tsc --noEmit` strict (server + web)                                                                                      |
+| Тесты                     | Vitest, дымовый тест: приложение поднимается и отвечает                                                                   |
+| Неиспользуемое            | Knip (проверить шум на каркасе)                                                                                           |
+| OpenAPI lint              | vacuum — подключить на шаге контракта                                                                                     |
+| CI lint                   | jactionlint                                                                                                               |
+| Опечатки                  | typos                                                                                                                     |
+| Коммиты                   | Conventional Commits, commitlint в хуке; release-please — после первой фичи                                               |
 
 Не берём на каркасе: StrykerJS (мутационное — появятся фичи), OSV-Scanner/Betterleaks (секретов нет, скан по расписанию позже), dependency-cruiser/syncpack (архитектурных правил нет), agnix/rumdl/lychee (доков мало).
 
