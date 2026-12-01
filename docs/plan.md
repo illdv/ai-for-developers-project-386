@@ -68,15 +68,16 @@ GET    /api/bookings                   — предстоящие (владел�
 
 ## Шаги
 
-1. **Каркас приложения** (по официальным getting started Hono / Vite / Mantine):
-   - `mise` + активация; `mise.toml`: инструменты, задачи (`install`/`dev`/`check`/`test`/`build`), hooks, daemons (server+web через pitchfork, experimental)
+1. **Каркас приложения** ✅ (выполнен; по официальным getting started Hono / Vite / Mantine):
+   - `mise` + активация; `mise.toml`: инструменты, задачи (`install`/`dev`/`check`/`test`/`build`), hooks (`enter` → `mise install`), daemons (server+web через pitchfork, experimental)
    - `server/` — Hono + TS strict, `GET /api/health`, вход `@hono/node-server`
    - `web/` — Vite + React + TS + Mantine, стартовая страница
-   - дымовый тест (Vitest, `app.request('/api/health')`), oxlint + oxfmt, Knip, typos, jactionlint
-   - `hk.pkl`: pre-commit (быстрые + commitlint), pre-push (полные)
-   - `.github/workflows/ci.yml`: на push → mise + `mise run check` (hexlet-check.yml не трогаем)
-   - `/init` → AGENTS.md (сократить: команды, устройство, Conventional Commits, «генерированное не правится руками»)
-   - доказать, что проверки падают на нарушении (adopt.md §6)
+   - дымовый тест (Vitest): реальный `serve()` на ephemeral-порту + `fetch`
+   - oxlint + oxfmt + Knip + typos + jactionlint + shellcheck — через mise, не через npm
+   - `hk.pkl`: pre-commit (формат staged + фикс), commit-msg (Conventional Commits), pre-push (полные)
+   - `.github/workflows/ci.yml`: на каждый push → mise + `mise run check` (hexlet-check.yml не тронут)
+   - `/init` → AGENTS.md сокращён (команды, гетчи окружения, устройство, правила)
+   - проверено: проверки падают на нарушении (adopt.md §6), CI зелёный
 2. TypeSpec-контракт → emit `openapi.yaml` в репо (+ vacuum lint спеки)
 3. Генерация: SDK в `web/`, типы в `server/` (generated-code gate в CI)
 4. Сервер: in-memory стор, логика слотов (окно/часы/шаг), мьютексный букинг, 409 на пересечение
