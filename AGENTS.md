@@ -19,6 +19,20 @@
 - Git-хуки — hk (`hk.pkl`): pre-commit форматирует staged-файлы, commit-msg проверяет формат сообщения, pre-push гоняет полные проверки.
 - Времена в API — строки ISO в таймзоне владельца Europe/Moscow; правила окна бронирования — в README.md и docs/plan.md.
 
+## Agent skills
+
+### Issue tracker
+
+Issues живут в GitHub Issues репозитория, операции через `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Пять канонических ролей: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` в корне + `docs/adr/`. See `docs/agents/domain.md`.
+
 ## Правила
 
 - Коммиты и пуши — только по явной команде человека.
