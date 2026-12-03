@@ -11,7 +11,6 @@
 
 - В неинтерактивном shell (агент, CI-скрипты) mise нет в PATH — вызывай `~/.local/bin/mise` или `mise exec -- <команда>`.
 - oxlint, oxfmt и knip — инструменты mise (версии в `mise.toml`), НЕ npm-зависимости. Не добавляй их в package.json.
-- После чистой установки `node_modules` esbuild может не запуститься: `npm install-scripts approve esbuild && npm rebuild esbuild`.
 
 ## Устройство
 
