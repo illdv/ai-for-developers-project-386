@@ -16,6 +16,7 @@
 ## Устройство
 
 - Монорепо npm workspaces: `server/` — Hono API (entry `src/index.ts`, приложение в `src/app.ts`), `web/` — Vite + React + Mantine.
+- Референс продукта — `cal.com/kirill-demo-386` (аналог Cal.com; по ссылке видна только гостевая сторона, экраны владельца — в README.md «Что берём из референса Cal.com»). План и статус шагов — `docs/plan.md`.
 - Git-хуки — hk (`hk.pkl`): pre-commit форматирует staged-файлы, commit-msg проверяет формат сообщения, pre-push гоняет полные проверки.
 - Времена в API — строки ISO в таймзоне владельца Europe/Moscow; правила окна бронирования — в README.md и docs/plan.md.
 
