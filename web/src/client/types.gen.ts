@@ -251,21 +251,21 @@ export type WorkingHours = {
     end: LocalTime;
 };
 
-export type ListBookingsData = {
+export type ListMeetingsData = {
     body?: never;
     path?: never;
     query?: never;
     url: '/api/bookings';
 };
 
-export type ListBookingsResponses = {
+export type ListMeetingsResponses = {
     /**
      * Встречи, которые ещё не закончились, по возрастанию начала.
      */
     200: Array<Meeting>;
 };
 
-export type ListBookingsResponse = ListBookingsResponses[keyof ListBookingsResponses];
+export type ListMeetingsResponse = ListMeetingsResponses[keyof ListMeetingsResponses];
 
 export type CreateBookingData = {
     /**

@@ -12,7 +12,7 @@ export interface paths {
             cookie?: never;
         };
         /** @description Предстоящие встречи всех типов: `end > now` по часам сервера, окном записи не обрезаются. */
-        get: operations["listBookings"];
+        get: operations["listMeetings"];
         put?: never;
         /** @description Бронирование слота гостем: схема тела → тип → правила `start` → пересечение с встречами. */
         post: operations["createBooking"];
@@ -478,7 +478,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    listBookings: {
+    listMeetings: {
         parameters: {
             query?: never;
             header?: never;

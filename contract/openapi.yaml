@@ -11,7 +11,7 @@ tags:
 paths:
   /api/bookings:
     get:
-      operationId: listBookings
+      operationId: listMeetings
       description: 'Предстоящие встречи всех типов: `end > now` по часам сервера, окном записи не обрезаются.'
       parameters: []
       responses:

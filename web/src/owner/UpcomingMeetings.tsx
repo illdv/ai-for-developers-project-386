@@ -1,7 +1,7 @@
 import { Alert, Box, Loader, Stack, Table, Text, Title } from "@mantine/core";
 import { useEffect, useState } from "react";
 
-import { listBookings, type Meeting } from "../client";
+import { listMeetings, type Meeting } from "../client";
 import { formatDate, formatDuration } from "../format";
 
 type State = { status: "loading" } | { status: "error" } | { status: "ok"; meetings: Meeting[] };
@@ -12,7 +12,7 @@ export function UpcomingMeetings() {
 
   useEffect(() => {
     const controller = new AbortController();
-    listBookings({ signal: controller.signal }).then(
+    listMeetings({ signal: controller.signal }).then(
       ({ data }) => setState(data ? { status: "ok", meetings: data } : { status: "error" }),
       () => {
         if (!controller.signal.aborted) setState({ status: "error" });
