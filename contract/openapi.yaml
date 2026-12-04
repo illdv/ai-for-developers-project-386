@@ -24,6 +24,38 @@ paths:
                   $ref: '#/components/schemas/EventType'
       tags:
         - event-types
+    post:
+      operationId: createEventType
+      description: Создание типа встречи владельцем; тип сразу появляется в конце каталога.
+      parameters: []
+      responses:
+        '201':
+          description: Созданный тип встречи.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventType'
+        '400':
+          description: 'Тело запроса не прошло схему: невалидный JSON или нарушены правила полей.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Запрос конфликтует с текущим состоянием сервера.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      tags:
+        - event-types
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventType'
+        description: Новый тип встречи; `id` не должен совпадать с существующим.
   /api/event-types/{id}:
     get:
       operationId: getEventType
@@ -154,7 +186,9 @@ components:
     ErrorCode:
       type: string
       enum:
+        - invalid_body
         - event_type_not_found
+        - duplicate_id
       description: Стабильный машинный код ошибки; UI ветвится по нему, а не по тексту.
     ErrorDetail:
       type: object

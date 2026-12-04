@@ -14,7 +14,8 @@ export interface paths {
         /** @description Каталог типов встреч в порядке создания. */
         get: operations["listEventTypes"];
         put?: never;
-        post?: never;
+        /** @description Создание типа встречи владельцем; тип сразу появляется в конце каталога. */
+        post: operations["createEventType"];
         delete?: never;
         options?: never;
         head?: never;
@@ -141,7 +142,7 @@ export interface components {
          * @description Стабильный машинный код ошибки; UI ветвится по нему, а не по тексту.
          * @enum {string}
          */
-        ErrorCode: "event_type_not_found";
+        ErrorCode: "invalid_body" | "event_type_not_found" | "duplicate_id";
         /** @description Описание ошибки. */
         ErrorDetail: {
             /**
@@ -337,6 +338,49 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EventType"][];
+                };
+            };
+        };
+    };
+    createEventType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Новый тип встречи; `id` не должен совпадать с существующим. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventType"];
+            };
+        };
+        responses: {
+            /** @description Созданный тип встречи. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventType"];
+                };
+            };
+            /** @description Тело запроса не прошло схему: невалидный JSON или нарушены правила полей. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Запрос конфликтует с текущим состоянием сервера. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
