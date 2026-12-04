@@ -245,7 +245,7 @@ export interface components {
              * @example intro
              */
             id: components["schemas"]["EventTypeId"];
-            /** @description Название, непустое после обрезки пробелов. */
+            /** @description Название, непустое после обрезки пробелов: сервер обрезает пробелы по краям до проверки и хранит обрезанным. */
             title: string;
             /** @description Необязательное описание. */
             description?: string;
@@ -271,7 +271,7 @@ export interface components {
              * @example intro
              */
             id: components["schemas"]["EventTypeId"];
-            /** @description Название, непустое после обрезки пробелов. */
+            /** @description Название, непустое после обрезки пробелов: сервер обрезает пробелы по краям до проверки и хранит обрезанным. */
             title: string;
             /**
              * Format: int32
@@ -355,17 +355,19 @@ export interface components {
          */
         NewBooking: {
             /**
-             * @description Тип встречи, на который записывается гость.
+             * @description Тип встречи, на который записывается гость: slug `[a-z0-9-]{1,64}`.
+             *     Формат здесь не проверяется схемой: неизвестный или кривой id — 404 `event_type_not_found`.
              * @example intro
              */
-            eventTypeId: components["schemas"]["EventTypeId"];
+            eventTypeId: string;
             /**
-             * @description Начало: `date` и старт `HH:mm` из ответа слотов.
+             * @description Начало `YYYY-MM-DDTHH:mm` в Europe/Moscow: `date` и старт `HH:mm` из ответа слотов.
+             *     Формат проверяется вместе с правилами записи после типа: нарушение — 400 `invalid_start`.
              * @example 2026-12-08T10:00
              */
-            start: components["schemas"]["LocalDateTime"];
+            start: string;
             /**
-             * @description Имя гостя, непустое после обрезки пробелов.
+             * @description Имя гостя, непустое после обрезки пробелов: сервер обрезает пробелы по краям до проверки и хранит обрезанным.
              * @example Анна
              */
             guestName: string;

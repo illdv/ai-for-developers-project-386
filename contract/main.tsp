@@ -27,8 +27,8 @@ model EventType {
   @example("intro")
   id: EventTypeId;
 
-  /** Название, непустое после обрезки пробелов. */
-  @minLength(1)
+  /** Название, непустое после обрезки пробелов: сервер обрезает пробелы по краям до проверки и хранит обрезанным. */
+  @pattern("\\S")
   @maxLength(100)
   title: string;
 
@@ -131,17 +131,23 @@ scalar LocalDateTime extends string;
   guestEmail: "anna@example.com",
 })
 model NewBooking {
-  /** Тип встречи, на который записывается гость. */
+  /**
+   * Тип встречи, на который записывается гость: slug `[a-z0-9-]{1,64}`.
+   * Формат здесь не проверяется схемой: неизвестный или кривой id — 404 `event_type_not_found`.
+   */
   @example("intro")
-  eventTypeId: EventTypeId;
+  eventTypeId: string;
 
-  /** Начало: `date` и старт `HH:mm` из ответа слотов. */
+  /**
+   * Начало `YYYY-MM-DDTHH:mm` в Europe/Moscow: `date` и старт `HH:mm` из ответа слотов.
+   * Формат проверяется вместе с правилами записи после типа: нарушение — 400 `invalid_start`.
+   */
   @example("2026-12-08T10:00")
-  start: LocalDateTime;
+  start: string;
 
-  /** Имя гостя, непустое после обрезки пробелов. */
+  /** Имя гостя, непустое после обрезки пробелов: сервер обрезает пробелы по краям до проверки и хранит обрезанным. */
   @example("Анна")
-  @minLength(1)
+  @pattern("\\S")
   @maxLength(100)
   guestName: string;
 

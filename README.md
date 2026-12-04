@@ -68,7 +68,7 @@ hk install            # git-хуки (необязательно)
 ```bash
 mise run dev          # сервер http://localhost:3000 и фронтенд http://localhost:5173
 mise run check        # все проверки: линтеры, типы, тесты API, браузерный сценарий, сгенерированный код
-mise run generate     # TypeSpec → OpenAPI → SDK фронтенда и типы сервера
+mise run generate     # TypeSpec → OpenAPI → SDK фронтенда, типы и zod-схемы сервера
 mise run build        # сборка сервера и фронтенда
 ```
 

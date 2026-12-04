@@ -5,7 +5,7 @@
   "scripts": {
     "generate": "npm run generate:openapi && npm run generate:server && npm run generate:web",
     "generate:openapi": "tsp compile . && vacuum lint --details --no-banner --fail-severity warn openapi.yaml",
-    "generate:server": "openapi-typescript openapi.yaml --output ../server/src/generated/api.ts",
+    "generate:server": "openapi-typescript openapi.yaml --output ../server/src/generated/api.ts && openapi-ts --input ./openapi.yaml --output ../server/src/generated/zod --plugins zod",
     "generate:web": "openapi-ts --input ./openapi.yaml --output ../web/src/client"
   },
   "devDependencies": {
