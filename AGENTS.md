@@ -2,10 +2,11 @@
 
 ## Команды
 
-- `mise run check` — все проверки (oxlint, oxfmt, typos, jactionlint, knip, typecheck, тесты). Должна быть зелёной до завершения любой задачи.
+- `mise run check` — все проверки (oxlint, oxfmt, typos, jactionlint, knip, typecheck, тесты API, Playwright, «перегенерация без диффа»). Должна быть зелёной до завершения любой задачи.
+- `mise run generate` — TypeSpec (`contract/main.tsp`) → `contract/openapi.yaml` (+ vacuum) → SDK `web/src/client` и типы `server/src/generated`. Сгенерированное коммитится, руками не правится.
 - `mise run dev` — сервер (3000) и веб (5173). Фоном: `mise daemons start` / `mise daemons stop` / `mise daemons ls`.
 - `mise run install` — npm-зависимости; `mise run build` — сборка обоих пакетов.
-- Точечно: `npm run lint`, `npm run typecheck`, `npm test -w server`.
+- Точечно: `npm run lint`, `npm run typecheck`, `npm test -w server`, `mise run e2e` (Playwright).
 
 ## Гетчи окружения
 
@@ -14,7 +15,7 @@
 
 ## Устройство
 
-- Монорепо npm workspaces: `server/` — Hono API (entry `src/index.ts`, приложение в `src/app.ts`), `web/` — Vite + React + Mantine.
+- Монорепо npm workspaces: `contract/` — TypeSpec-контракт и генераторы, `server/` — Hono API (entry `src/index.ts`, фабрика `createApp({ now, eventTypes })` в `src/app.ts`), `web/` — Vite + React + Mantine, API только через SDK `web/src/client`.
 - Референс продукта — `cal.com/kirill-demo-386` (аналог Cal.com; по ссылке видна только гостевая сторона, экраны владельца — в README.md «Что берём из референса Cal.com»). План и статус шагов — `docs/plan.md`.
 - Git-хуки — hk (`hk.pkl`): pre-commit форматирует staged-файлы, commit-msg проверяет формат сообщения, pre-push гоняет полные проверки.
 - Времена в API — строки ISO в таймзоне владельца Europe/Moscow; правила окна бронирования — в README.md и docs/plan.md.
@@ -41,4 +42,5 @@ Single-context: `GLOSSARY.md` в корне + `docs/adr/`. See `docs/agents/doma
 
 - Коммиты и пуши — только по явной команде человека.
 - Коммиты — Conventional Commits: `feat:`, `fix:`, `docs:`, `build:`, `ci:`, `test:`, `chore:`.
+- Коммит реализации ссылается на тикет, который он закрывает: номер issue в скобках в конце заголовка — `feat: запись на свободный слот (#12)`.
 - Не отключай правила линтеров ради прохождения проверки. Исключение — узкое (файл + правило), с причиной и согласием человека.

@@ -8,8 +8,20 @@ local fast = new Mapping<String, Step> {
 }
 
 local all = (fast) {
+  // Генерация переписывает файлы, которые читают typecheck и тесты.
+  ["generated"] {
+    exclusive = true
+    check = "scripts/check-generated.sh"
+  }
   ["jactionlint"] = Builtins.jactionlint
-  ["knip"] = Builtins.knip
+  // Один прогон из корня: knip сам обходит npm workspaces и читает корневой
+  // knip.json. Builtin запускает его в каждой папке с package.json через
+  // --directory, где корневой конфиг (ignore сгенерированного кода) не действует.
+  ["knip"] = (Builtins.knip) {
+    workspace_indicator = null
+    check = "knip --no-progress"
+    fix = "knip --fix --no-progress"
+  }
   ["typecheck"] {
     glob = List("server/**/*.ts", "web/**/*.tsx", "web/**/*.ts")
     check = "npm run typecheck"
@@ -19,6 +31,10 @@ local all = (fast) {
     glob = List("server/**/*.ts", "web/**/*.ts", "web/**/*.tsx")
     check = "npm test"
     batch = true
+  }
+  ["e2e"] {
+    glob = List("contract/**", "server/**/*.ts", "web/**/*.ts", "web/**/*.tsx")
+    check = "npm run test:e2e -w web"
   }
 }
 
