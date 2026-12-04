@@ -2,6 +2,7 @@
   "name": "call-calendar",
   "private": true,
   "workspaces": [
+    "contract",
     "server",
     "web"
   ],
