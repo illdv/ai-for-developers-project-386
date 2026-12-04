@@ -1,7 +1,7 @@
 import { expect, test, type APIRequestContext } from "@playwright/test";
-import { plus30, showDay } from "./calendar.js";
-
-type Slots = { days: { date: string; slots: string[] }[] };
+import type { Slots } from "../src/client/types.gen.js";
+import { formatInterval } from "../src/format.js";
+import { showDay } from "./calendar.js";
 
 const guest = { guestName: "Анна", guestEmail: "anna@example.com" };
 
@@ -52,7 +52,7 @@ test("гость бронирует слот: день → слот → форм
   await page.getByRole("button", { name: "Записаться ещё" }).click();
   await (await showDay(page.getByTestId("booking-calendar"), slot.date)).click();
   const slots = page.getByRole("group", { name: "Свободное время" });
-  await expect(slots.getByRole("button").first()).toHaveText(`${slot.next}–${plus30(slot.next)}`);
+  await expect(slots.getByRole("button").first()).toHaveText(formatInterval(slot.next, 30));
   await expect(slots.getByRole("button", { name: `${slot.start}–${slot.next}` })).toHaveCount(0);
 
   await page.getByRole("link", { name: "← Каталог" }).click();
@@ -84,6 +84,6 @@ test("слот заняли между загрузкой и отправкой 
   await expect(page.getByRole("alert")).toContainText("Время только что заняли, выберите другое");
   await expect(page.getByLabel("Имя")).toHaveCount(0);
   const slots = page.getByRole("group", { name: "Свободное время" });
-  await expect(slots.getByRole("button").first()).toHaveText(`${slot.next}–${plus30(slot.next)}`);
+  await expect(slots.getByRole("button").first()).toHaveText(formatInterval(slot.next, 30));
   await expect(slots.getByRole("button", { name: taken })).toHaveCount(0);
 });

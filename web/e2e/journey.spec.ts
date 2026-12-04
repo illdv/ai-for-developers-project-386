@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
-import { dateLabel, plus30, showDay } from "./calendar.js";
-
-type Slots = { days: { date: string; slots: string[] }[] };
+import type { Slots } from "../src/client/types.gen.js";
+import { formatDate, formatInterval } from "../src/format.js";
+import { showDay } from "./calendar.js";
 
 // Сценарий использования из README целиком: владелец создаёт тип, гость
 // записывается через каталог, встреча появляется у владельца, а её время
@@ -26,7 +26,7 @@ test("тип → каталог → слот → форма → встреча �
   const { days } = (await (await request.get(`/api/event-types/${id}/slots`)).json()) as Slots;
   const { date, slots: free } = days.find((day) => day.slots.length > 0)!;
   const start = free[0];
-  const interval = `${start}–${plus30(start)}`;
+  const interval = formatInterval(start, 30);
   await (await showDay(page.getByTestId("booking-calendar"), date)).click();
   await page.getByRole("button", { name: interval }).click();
   await page.getByLabel("Имя").fill(guest.name);
@@ -40,7 +40,7 @@ test("тип → каталог → слот → форма → встреча �
   const meeting = rows.nth(1);
   await expect(meeting).toContainText(title);
   await expect(meeting).toContainText("30 мин");
-  await expect(meeting).toContainText(`${dateLabel(date)} · ${interval}`);
+  await expect(meeting).toContainText(`${formatDate(date)} · ${interval}`);
   await expect(meeting).toContainText(guest.name);
   await expect(meeting).toContainText(guest.email);
   await expect(page.getByText("Предстоящих встреч нет")).toHaveCount(0);
@@ -50,7 +50,7 @@ test("тип → каталог → слот → форма → встреча �
   await (await showDay(page.getByTestId("booking-calendar"), date)).click();
   const slots = page.getByRole("group", { name: "Свободное время" });
   await expect(slots.getByRole("button").first()).toBeVisible();
-  await expect(slots.getByRole("button", { name: `${start}–${plus30(start)}` })).toHaveCount(0);
+  await expect(slots.getByRole("button", { name: formatInterval(start, 30) })).toHaveCount(0);
 
   // Встреча другого типа попадает в тот же список, порядок — по началу.
   const later = await request.post("/api/bookings", {

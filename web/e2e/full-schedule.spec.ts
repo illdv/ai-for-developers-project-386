@@ -1,6 +1,5 @@
 import { expect, test } from "@playwright/test";
-
-type Slots = { days: { date: string; slots: string[] }[] };
+import type { Slots } from "../src/client/types.gen.js";
 
 // Своя спека — свой стенд (playwright.config.ts): заполненное окно блокирует
 // слоты всех типов, на другие сценарии это не влияет.
