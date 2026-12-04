@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { seedEventTypes } from "./store.js";
 import { startServer } from "./test/server.js";
 
 const now = Temporal.ZonedDateTime.from("2026-12-07T09:00[Europe/Moscow]");
@@ -6,7 +7,7 @@ const now = Temporal.ZonedDateTime.from("2026-12-07T09:00[Europe/Moscow]");
 let server: Awaited<ReturnType<typeof startServer>>;
 
 beforeAll(async () => {
-  server = await startServer(now);
+  server = await startServer(now, seedEventTypes);
 });
 
 afterAll(() => server.close());

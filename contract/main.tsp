@@ -42,6 +42,83 @@ model EventType {
   durationMinutes: int32;
 }
 
+/** Календарная дата `YYYY-MM-DD` в Europe/Moscow. */
+@pattern("^\\d{4}-\\d{2}-\\d{2}$")
+scalar LocalDate extends string;
+
+/** Время суток `HH:mm` в Europe/Moscow. */
+@pattern("^\\d{2}:\\d{2}$")
+scalar LocalTime extends string;
+
+/** Рабочие часы владельца. */
+@example(#{ start: "10:00", end: "19:00" })
+model WorkingHours {
+  /** Начало рабочего дня. */
+  @example("10:00")
+  start: LocalTime;
+
+  /** Конец рабочего дня: встреча должна закончиться не позже. */
+  @example("19:00")
+  end: LocalTime;
+}
+
+/** Окно записи: 14 календарных дней `[завтра, завтра+13]` включительно. */
+@example(#{ startDate: "2026-12-08", endDate: "2026-12-21" })
+model BookingWindow {
+  /** Первый день окна — завтра. */
+  @example("2026-12-08")
+  startDate: LocalDate;
+
+  /** Последний день окна — завтра + 13 дней. */
+  @example("2026-12-21")
+  endDate: LocalDate;
+}
+
+/** Политика записи: таймзона, рабочие часы, шаг стартов и текущее окно записи. */
+@example(#{
+  timeZone: "Europe/Moscow",
+  workingHours: #{ start: "10:00", end: "19:00" },
+  slotStepMinutes: 30,
+  bookingWindow: #{ startDate: "2026-12-08", endDate: "2026-12-21" },
+})
+model SchedulingPolicy {
+  /** Таймзона всех времён API. */
+  @example("Europe/Moscow")
+  timeZone: "Europe/Moscow";
+
+  /** Рабочие часы, рабочие дни — пн–пт. */
+  @example(#{ start: "10:00", end: "19:00" })
+  workingHours: WorkingHours;
+
+  /** Шаг стартов слотов в минутах. */
+  @example(30)
+  slotStepMinutes: int32;
+
+  /** Окно записи по часам сервера. */
+  @example(#{ startDate: "2026-12-08", endDate: "2026-12-21" })
+  bookingWindow: BookingWindow;
+}
+
+/** Свободные слоты одного дня окна записи. */
+@example(#{ date: "2026-12-08", slots: #["10:00", "10:30"] })
+model DaySlots {
+  /** День окна записи. */
+  @example("2026-12-08")
+  date: LocalDate;
+
+  /** Старты свободных слотов по возрастанию; нерабочий или занятый день — пустой список. */
+  @example(#["10:00", "10:30"])
+  slots: LocalTime[];
+}
+
+/** Свободные слоты типа встречи на всё окно записи. */
+@example(#{ days: #[#{ date: "2026-12-08", slots: #["10:00", "10:30"] }] })
+model Slots {
+  /** Ровно 14 дней окна записи по возрастанию. */
+  @example(#[#{ date: "2026-12-08", slots: #["10:00", "10:30"] }])
+  days: DaySlots[];
+}
+
 /** Стабильный машинный код ошибки; UI ветвится по нему, а не по тексту. */
 enum ErrorCode {
   event_type_not_found,
@@ -89,6 +166,14 @@ model Health {
 @operationId("getHealth")
 op getHealth(): Health;
 
+/** Правила записи. */
+@tag("scheduling-policy")
+@route("/api/scheduling-policy")
+@get
+@returnsDoc("Политика записи и текущее окно записи.")
+@operationId("getSchedulingPolicy")
+op getSchedulingPolicy(): SchedulingPolicy;
+
 /** Типы встреч. */
 @tag("event-types")
 @route("/api/event-types")
@@ -107,4 +192,14 @@ namespace EventTypes {
     /** Идентификатор (slug) типа встречи. */
     @path id: string,
   ): EventType | NotFoundResponse;
+
+  /** Свободные слоты типа встречи по дням окна записи. */
+  @route("/{id}/slots")
+  @get
+  @returnsDoc("Ровно 14 дней окна записи со свободными слотами.")
+  @operationId("listSlots")
+  op listSlots(
+    /** Идентификатор (slug) типа встречи. */
+    @path id: string,
+  ): Slots | NotFoundResponse;
 }

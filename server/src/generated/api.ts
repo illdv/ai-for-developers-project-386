@@ -38,6 +38,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/event-types/{id}/slots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Свободные слоты типа встречи по дням окна записи. */
+        get: operations["listSlots"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -55,10 +72,71 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/scheduling-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Правила записи. */
+        get: operations["getSchedulingPolicy"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * @description Окно записи: 14 календарных дней `[завтра, завтра+13]` включительно.
+         * @example {
+         *       "startDate": "2026-12-08",
+         *       "endDate": "2026-12-21"
+         *     }
+         */
+        BookingWindow: {
+            /**
+             * @description Первый день окна — завтра.
+             * @example 2026-12-08
+             */
+            startDate: components["schemas"]["LocalDate"];
+            /**
+             * @description Последний день окна — завтра + 13 дней.
+             * @example 2026-12-21
+             */
+            endDate: components["schemas"]["LocalDate"];
+        };
+        /**
+         * @description Свободные слоты одного дня окна записи.
+         * @example {
+         *       "date": "2026-12-08",
+         *       "slots": [
+         *         "10:00",
+         *         "10:30"
+         *       ]
+         *     }
+         */
+        DaySlots: {
+            /**
+             * @description День окна записи.
+             * @example 2026-12-08
+             */
+            date: components["schemas"]["LocalDate"];
+            /**
+             * @description Старты свободных слотов по возрастанию; нерабочий или занятый день — пустой список.
+             * @example [
+             *       "10:00",
+             *       "10:30"
+             *     ]
+             */
+            slots: components["schemas"]["LocalTime"][];
+        };
         /**
          * @description Стабильный машинный код ошибки; UI ветвится по нему, а не по тексту.
          * @enum {string}
@@ -137,6 +215,103 @@ export interface components {
              */
             status: "ok";
         };
+        /** @description Календарная дата `YYYY-MM-DD` в Europe/Moscow. */
+        LocalDate: string;
+        /** @description Время суток `HH:mm` в Europe/Moscow. */
+        LocalTime: string;
+        /**
+         * @description Политика записи: таймзона, рабочие часы, шаг стартов и текущее окно записи.
+         * @example {
+         *       "timeZone": "Europe/Moscow",
+         *       "workingHours": {
+         *         "start": "10:00",
+         *         "end": "19:00"
+         *       },
+         *       "slotStepMinutes": 30,
+         *       "bookingWindow": {
+         *         "startDate": "2026-12-08",
+         *         "endDate": "2026-12-21"
+         *       }
+         *     }
+         */
+        SchedulingPolicy: {
+            /**
+             * @description Таймзона всех времён API.
+             * @example Europe/Moscow
+             * @enum {string}
+             */
+            timeZone: "Europe/Moscow";
+            /**
+             * @description Рабочие часы, рабочие дни — пн–пт.
+             * @example {
+             *       "start": "10:00",
+             *       "end": "19:00"
+             *     }
+             */
+            workingHours: components["schemas"]["WorkingHours"];
+            /**
+             * Format: int32
+             * @description Шаг стартов слотов в минутах.
+             * @example 30
+             */
+            slotStepMinutes: number;
+            /**
+             * @description Окно записи по часам сервера.
+             * @example {
+             *       "startDate": "2026-12-08",
+             *       "endDate": "2026-12-21"
+             *     }
+             */
+            bookingWindow: components["schemas"]["BookingWindow"];
+        };
+        /**
+         * @description Свободные слоты типа встречи на всё окно записи.
+         * @example {
+         *       "days": [
+         *         {
+         *           "date": "2026-12-08",
+         *           "slots": [
+         *             "10:00",
+         *             "10:30"
+         *           ]
+         *         }
+         *       ]
+         *     }
+         */
+        Slots: {
+            /**
+             * @description Ровно 14 дней окна записи по возрастанию.
+             * @example [
+             *       {
+             *         "date": "2026-12-08",
+             *         "slots": [
+             *           "10:00",
+             *           "10:30"
+             *         ]
+             *       }
+             *     ]
+             */
+            days: components["schemas"]["DaySlots"][];
+        };
+        /**
+         * @description Рабочие часы владельца.
+         * @example {
+         *       "start": "10:00",
+         *       "end": "19:00"
+         *     }
+         */
+        WorkingHours: {
+            /**
+             * @description Начало рабочего дня.
+             * @example 10:00
+             */
+            start: components["schemas"]["LocalTime"];
+            /**
+             * @description Конец рабочего дня: встреча должна закончиться не позже.
+             * @example 19:00
+             */
+            end: components["schemas"]["LocalTime"];
+        };
     };
     responses: never;
     parameters: never;
@@ -198,6 +373,38 @@ export interface operations {
             };
         };
     };
+    listSlots: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Идентификатор (slug) типа встречи. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ровно 14 дней окна записи со свободными слотами. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Slots"];
+                };
+            };
+            /** @description Тип встречи не найден. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     getHealth: {
         parameters: {
             query?: never;
@@ -214,6 +421,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Health"];
+                };
+            };
+        };
+    };
+    getSchedulingPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Политика записи и текущее окно записи. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchedulingPolicy"];
                 };
             };
         };

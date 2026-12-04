@@ -5,6 +5,34 @@ export type ClientOptions = {
 };
 
 /**
+ * Окно записи: 14 календарных дней `[завтра, завтра+13]` включительно.
+ */
+export type BookingWindow = {
+    /**
+     * Первый день окна — завтра.
+     */
+    startDate: LocalDate;
+    /**
+     * Последний день окна — завтра + 13 дней.
+     */
+    endDate: LocalDate;
+};
+
+/**
+ * Свободные слоты одного дня окна записи.
+ */
+export type DaySlots = {
+    /**
+     * День окна записи.
+     */
+    date: LocalDate;
+    /**
+     * Старты свободных слотов по возрастанию; нерабочий или занятый день — пустой список.
+     */
+    slots: Array<LocalTime>;
+};
+
+/**
  * Стабильный машинный код ошибки; UI ветвится по нему, а не по тексту.
  */
 export type ErrorCode = 'event_type_not_found';
@@ -70,6 +98,62 @@ export type Health = {
     status: 'ok';
 };
 
+/**
+ * Календарная дата `YYYY-MM-DD` в Europe/Moscow.
+ */
+export type LocalDate = string;
+
+/**
+ * Время суток `HH:mm` в Europe/Moscow.
+ */
+export type LocalTime = string;
+
+/**
+ * Политика записи: таймзона, рабочие часы, шаг стартов и текущее окно записи.
+ */
+export type SchedulingPolicy = {
+    /**
+     * Таймзона всех времён API.
+     */
+    timeZone: 'Europe/Moscow';
+    /**
+     * Рабочие часы, рабочие дни — пн–пт.
+     */
+    workingHours: WorkingHours;
+    /**
+     * Шаг стартов слотов в минутах.
+     */
+    slotStepMinutes: number;
+    /**
+     * Окно записи по часам сервера.
+     */
+    bookingWindow: BookingWindow;
+};
+
+/**
+ * Свободные слоты типа встречи на всё окно записи.
+ */
+export type Slots = {
+    /**
+     * Ровно 14 дней окна записи по возрастанию.
+     */
+    days: Array<DaySlots>;
+};
+
+/**
+ * Рабочие часы владельца.
+ */
+export type WorkingHours = {
+    /**
+     * Начало рабочего дня.
+     */
+    start: LocalTime;
+    /**
+     * Конец рабочего дня: встреча должна закончиться не позже.
+     */
+    end: LocalTime;
+};
+
 export type ListEventTypesData = {
     body?: never;
     path?: never;
@@ -116,6 +200,36 @@ export type GetEventTypeResponses = {
 
 export type GetEventTypeResponse = GetEventTypeResponses[keyof GetEventTypeResponses];
 
+export type ListSlotsData = {
+    body?: never;
+    path: {
+        /**
+         * Идентификатор (slug) типа встречи.
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/api/event-types/{id}/slots';
+};
+
+export type ListSlotsErrors = {
+    /**
+     * Тип встречи не найден.
+     */
+    404: ErrorResponse;
+};
+
+export type ListSlotsError = ListSlotsErrors[keyof ListSlotsErrors];
+
+export type ListSlotsResponses = {
+    /**
+     * Ровно 14 дней окна записи со свободными слотами.
+     */
+    200: Slots;
+};
+
+export type ListSlotsResponse = ListSlotsResponses[keyof ListSlotsResponses];
+
 export type GetHealthData = {
     body?: never;
     path?: never;
@@ -131,3 +245,19 @@ export type GetHealthResponses = {
 };
 
 export type GetHealthResponse = GetHealthResponses[keyof GetHealthResponses];
+
+export type GetSchedulingPolicyData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/scheduling-policy';
+};
+
+export type GetSchedulingPolicyResponses = {
+    /**
+     * Политика записи и текущее окно записи.
+     */
+    200: SchedulingPolicy;
+};
+
+export type GetSchedulingPolicyResponse = GetSchedulingPolicyResponses[keyof GetSchedulingPolicyResponses];

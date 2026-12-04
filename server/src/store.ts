@@ -1,6 +1,7 @@
 import type { EventType } from "./api.js";
+import type { BusyInterval } from "./scheduling.js";
 
-const seedEventTypes: EventType[] = [
+export const seedEventTypes: EventType[] = [
   {
     id: "intro",
     title: "Вступительный звонок",
@@ -11,13 +12,16 @@ const seedEventTypes: EventType[] = [
   { id: "15min", title: "Встреча на 15 минут", durationMinutes: 15 },
 ];
 
-// Хранение в памяти процесса: перезапуск сбрасывает данные к seed.
+// Хранение в памяти процесса: перезапуск сбрасывает данные к стартовым типам.
 // Map сохраняет порядок вставки — это и есть порядок каталога.
-export function createStore() {
-  const eventTypes = new Map(seedEventTypes.map((type) => [type.id, type]));
+export function createStore(initialEventTypes: EventType[]) {
+  const eventTypes = new Map(initialEventTypes.map((type) => [type.id, type]));
+  // Интервалы встреч всех типов; наполняется бронированием.
+  const busy: BusyInterval[] = [];
 
   return {
     listEventTypes: () => [...eventTypes.values()],
     findEventType: (id: string) => eventTypes.get(id),
+    busyIntervals: () => busy,
   };
 }

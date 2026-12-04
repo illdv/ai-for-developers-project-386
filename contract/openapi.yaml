@@ -5,6 +5,7 @@ info:
   description: API сервиса записи на звонки. Все времена — наивные ISO-строки Europe/Moscow без смещения.
 tags:
   - name: health
+  - name: scheduling-policy
   - name: event-types
 paths:
   /api/event-types:
@@ -49,6 +50,32 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
       tags:
         - event-types
+  /api/event-types/{id}/slots:
+    get:
+      operationId: listSlots
+      description: Свободные слоты типа встречи по дням окна записи.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Идентификатор (slug) типа встречи.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Ровно 14 дней окна записи со свободными слотами.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Slots'
+        '404':
+          description: Тип встречи не найден.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      tags:
+        - event-types
   /api/health:
     get:
       operationId: getHealth
@@ -63,8 +90,67 @@ paths:
                 $ref: '#/components/schemas/Health'
       tags:
         - health
+  /api/scheduling-policy:
+    get:
+      operationId: getSchedulingPolicy
+      description: Правила записи.
+      parameters: []
+      responses:
+        '200':
+          description: Политика записи и текущее окно записи.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchedulingPolicy'
+      tags:
+        - scheduling-policy
 components:
   schemas:
+    BookingWindow:
+      type: object
+      required:
+        - startDate
+        - endDate
+      properties:
+        startDate:
+          $ref: '#/components/schemas/LocalDate'
+          description: Первый день окна — завтра.
+          examples:
+            - '2026-12-08'
+        endDate:
+          $ref: '#/components/schemas/LocalDate'
+          description: Последний день окна — завтра + 13 дней.
+          examples:
+            - '2026-12-21'
+      description: 'Окно записи: 14 календарных дней `[завтра, завтра+13]` включительно.'
+      examples:
+        - startDate: '2026-12-08'
+          endDate: '2026-12-21'
+    DaySlots:
+      type: object
+      required:
+        - date
+        - slots
+      properties:
+        date:
+          $ref: '#/components/schemas/LocalDate'
+          description: День окна записи.
+          examples:
+            - '2026-12-08'
+        slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/LocalTime'
+          description: Старты свободных слотов по возрастанию; нерабочий или занятый день — пустой список.
+          examples:
+            - - '10:00'
+              - '10:30'
+      description: Свободные слоты одного дня окна записи.
+      examples:
+        - date: '2026-12-08'
+          slots:
+            - '10:00'
+            - '10:30'
     ErrorCode:
       type: string
       enum:
@@ -155,6 +241,99 @@ components:
       description: Состояние сервера.
       examples:
         - status: ok
+    LocalDate:
+      type: string
+      pattern: ^\d{4}-\d{2}-\d{2}$
+      description: Календарная дата `YYYY-MM-DD` в Europe/Moscow.
+    LocalTime:
+      type: string
+      pattern: ^\d{2}:\d{2}$
+      description: Время суток `HH:mm` в Europe/Moscow.
+    SchedulingPolicy:
+      type: object
+      required:
+        - timeZone
+        - workingHours
+        - slotStepMinutes
+        - bookingWindow
+      properties:
+        timeZone:
+          type: string
+          enum:
+            - Europe/Moscow
+          description: Таймзона всех времён API.
+          examples:
+            - Europe/Moscow
+        workingHours:
+          $ref: '#/components/schemas/WorkingHours'
+          description: Рабочие часы, рабочие дни — пн–пт.
+          examples:
+            - start: '10:00'
+              end: '19:00'
+        slotStepMinutes:
+          type: integer
+          format: int32
+          description: Шаг стартов слотов в минутах.
+          examples:
+            - 30
+        bookingWindow:
+          $ref: '#/components/schemas/BookingWindow'
+          description: Окно записи по часам сервера.
+          examples:
+            - startDate: '2026-12-08'
+              endDate: '2026-12-21'
+      description: 'Политика записи: таймзона, рабочие часы, шаг стартов и текущее окно записи.'
+      examples:
+        - timeZone: Europe/Moscow
+          workingHours:
+            start: '10:00'
+            end: '19:00'
+          slotStepMinutes: 30
+          bookingWindow:
+            startDate: '2026-12-08'
+            endDate: '2026-12-21'
+    Slots:
+      type: object
+      required:
+        - days
+      properties:
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/DaySlots'
+          description: Ровно 14 дней окна записи по возрастанию.
+          examples:
+            - - date: '2026-12-08'
+                slots:
+                  - '10:00'
+                  - '10:30'
+      description: Свободные слоты типа встречи на всё окно записи.
+      examples:
+        - days:
+            - date: '2026-12-08'
+              slots:
+                - '10:00'
+                - '10:30'
+    WorkingHours:
+      type: object
+      required:
+        - start
+        - end
+      properties:
+        start:
+          $ref: '#/components/schemas/LocalTime'
+          description: Начало рабочего дня.
+          examples:
+            - '10:00'
+        end:
+          $ref: '#/components/schemas/LocalTime'
+          description: 'Конец рабочего дня: встреча должна закончиться не позже.'
+          examples:
+            - '19:00'
+      description: Рабочие часы владельца.
+      examples:
+        - start: '10:00'
+          end: '19:00'
 servers:
   - url: /
     description: Тот же origin, что и фронтенд
