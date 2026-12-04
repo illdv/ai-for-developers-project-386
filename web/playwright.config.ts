@@ -1,3 +1,4 @@
+import { readdirSync } from "node:fs";
 import { createServer } from "node:net";
 import { defineConfig, devices } from "@playwright/test";
 
@@ -14,37 +15,54 @@ function freePort(): Promise<number> {
   });
 }
 
+// Каждый спек-файл получает свой стенд — настоящий сервер и vite preview к нему:
+// данные в памяти сервера не текут между файлами (брони одного спека не закрывают
+// слоты другому), и результат не зависит от порядка запуска. Внутри файла сервер
+// общий — создавайте сущности с уникальными id.
+const specs = readdirSync(new URL("e2e", import.meta.url)).filter((file) =>
+  file.endsWith(".spec.ts"),
+);
+
 // Конфиг перечитывается в каждом воркере: порты выбирает основной процесс
 // и передаёт воркерам через окружение.
-process.env.E2E_API_PORT ??= String(await freePort());
-process.env.E2E_WEB_PORT ??= String(await freePort());
-const apiUrl = `http://localhost:${process.env.E2E_API_PORT}`;
-const webUrl = `http://localhost:${process.env.E2E_WEB_PORT}`;
+process.env.E2E_PORTS ??= JSON.stringify(
+  await Promise.all(specs.map(async () => ({ api: await freePort(), web: await freePort() }))),
+);
+const stands = (JSON.parse(process.env.E2E_PORTS) as { api: number; web: number }[]).map(
+  (ports, i) => ({
+    spec: specs[i],
+    apiUrl: `http://localhost:${ports.api}`,
+    webPort: ports.web,
+    webUrl: `http://localhost:${ports.web}`,
+  }),
+);
 
 // Браузерный сценарий: собранный фронтенд (vite preview, /api проксируется)
-// и настоящий сервер с системными часами. Сервер один на прогон, данные
-// в памяти общие для всех тестов — создавайте сущности с уникальными id.
+// и настоящий сервер с системными часами.
 export default defineConfig({
   testDir: "e2e",
   forbidOnly: !!process.env.CI,
   workers: 1,
   reporter: process.env.CI ? "github" : "list",
-  use: {
-    baseURL: webUrl,
-    trace: "retain-on-failure",
-  },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
-  webServer: [
+  use: { trace: "retain-on-failure" },
+  projects: stands.map(({ spec, webUrl }) => ({
+    name: spec.replace(".spec.ts", ""),
+    testMatch: spec,
+    use: { ...devices["Desktop Chrome"], baseURL: webUrl },
+  })),
+  // Серверы стартуют по очереди: бандл собирает первый preview, остальные его переиспользуют.
+  // --bypass-lock: несколько preview одного проекта здесь намеренны (vite по умолчанию запрещает).
+  webServer: stands.flatMap(({ apiUrl, webPort, webUrl }, i) => [
     {
       command: "npm run start:test -w server",
       cwd: "..",
-      env: { PORT: process.env.E2E_API_PORT },
+      env: { PORT: new URL(apiUrl).port } as Record<string, string>,
       url: `${apiUrl}/api/health`,
     },
     {
-      command: `vite build && vite preview --port ${process.env.E2E_WEB_PORT} --strictPort`,
+      command: `${i === 0 ? "vite build && " : ""}vite preview --port ${webPort} --strictPort --bypass-lock`,
       env: { API_ORIGIN: apiUrl },
       url: webUrl,
     },
-  ],
+  ]),
 });

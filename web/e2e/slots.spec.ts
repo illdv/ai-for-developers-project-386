@@ -1,47 +1,8 @@
-import { expect, test, type Locator } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { dayButton, plus30, showDay } from "./calendar.js";
 
 type Policy = { bookingWindow: { startDate: string; endDate: string } };
 type Slots = { days: { date: string; slots: string[] }[] };
-
-const months = [
-  "января",
-  "февраля",
-  "марта",
-  "апреля",
-  "мая",
-  "июня",
-  "июля",
-  "августа",
-  "сентября",
-  "октября",
-  "ноября",
-  "декабря",
-];
-
-// Кнопка дня в календаре по подписи «8 декабря 2026».
-function dayButton(calendar: Locator, date: string) {
-  const [year, month, day] = date.split("-").map(Number);
-  return calendar.getByRole("button", { name: `${day} ${months[month - 1]} ${year}`, exact: true });
-}
-
-// Окно захватывает не больше двух месяцев: день не виден — листаем в доступную сторону.
-async function showDay(calendar: Locator, date: string) {
-  const day = dayButton(calendar, date);
-  if (!(await day.isVisible())) {
-    const next = calendar.getByRole("button", { name: "Следующий месяц" });
-    const previous = calendar.getByRole("button", { name: "Предыдущий месяц" });
-    await ((await next.isEnabled()) ? next : previous).click();
-  }
-  await expect(day).toBeVisible();
-  return day;
-}
-
-// Конец 30-минутного слота.
-function plus30(time: string) {
-  const [h, m] = time.split(":").map(Number);
-  const end = h * 60 + m + 30;
-  return `${String(Math.floor(end / 60)).padStart(2, "0")}:${String(end % 60).padStart(2, "0")}`;
-}
 
 // Даты берём из ответов сервера, а не из часов браузера; сервер общий на прогон,
 // поэтому ожидаемые слоты — из ответа, а не константы.
