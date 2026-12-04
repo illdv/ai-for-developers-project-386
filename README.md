@@ -42,20 +42,52 @@
 
 ## Стек
 
-- Разное
+- **Контракт**: [TypeSpec](https://typespec.io/) (`contract/main.tsp`) → OpenAPI 3.1 (`contract/openapi.yaml`, lint — [vacuum](https://quobix.com/vacuum/)).
+- **Сервер**: Node 26 + [Hono](https://hono.dev/) + TypeScript; типы из OpenAPI — [openapi-typescript](https://openapi-ts.dev/); время — нативный `Temporal`.
+- **Фронтенд**: Vite + React + [Mantine](https://mantine.dev/), react-router; клиент API — SDK [@hey-api/openapi-ts](https://heyapi.dev/).
+- **Тесты**: Vitest (HTTP-запросы к настоящему серверу), [Playwright](https://playwright.dev/) (браузерный сценарий с настоящим сервером).
+- **Качество**: oxlint, oxfmt, knip, typos, jactionlint, `tsc` strict; git-хуки — [hk](https://hk.jdx.dev/).
+- **Инструменты и задачи**: [mise](https://mise.jdx.dev/); релизы — [release-please](https://github.com/googleapis/release-please) по Conventional Commits.
 
 ## Установка
 
-<!-- Опишите установку: клонирование, зависимости, переменные окружения -->
+Нужен [mise](https://mise.jdx.dev/getting-started.html): он ставит Node и остальные инструменты точных версий из `mise.toml`.
 
 ```bash
 git clone https://github.com/illdv/ai-for-developers-project-386.git
 cd ai-for-developers-project-386
+mise trust
+mise install          # Node, hk, vacuum, линтеры
+mise run install      # npm-зависимости и Chromium для Playwright
+hk install            # git-хуки (необязательно)
 ```
 
 ## Использование
 
-<!-- Добавьте примеры запуска и запись asciinema — именно это смотрит работодатель -->
+```bash
+mise run dev          # сервер http://localhost:3000 и фронтенд http://localhost:5173
+mise run check        # все проверки: линтеры, типы, тесты API, браузерный сценарий, сгенерированный код
+mise run generate     # TypeSpec → OpenAPI → SDK фронтенда и типы сервера
+mise run build        # сборка сервера и фронтенда
+```
+
+Фоном: `mise daemons start` / `mise daemons stop`.
+
+**Каталог типов встреч.** Главная http://localhost:5173 показывает имя владельца и карточки типов встреч: название, описание, длительность. Карточка ведёт на страницу записи `/event-types/<id>` — шапка с названием, длительностью, таймзоной «Europe/Moscow · МСК» и описанием. Несуществующий тип — «Тип встречи не найден».
+
+Сервер стартует с тремя типами встреч (`intro`, `30min`, `15min`). API:
+
+```bash
+curl -s localhost:3000/api/event-types               # 200, массив типов в порядке создания
+curl -s -w '%{http_code}' localhost:3000/api/event-types/nope
+# {"error":{"code":"event_type_not_found","message":"Тип встречи не найден"}}404
+```
+
+Все ошибки API — `{ "error": { "code", "message" } }`. Контракт — `contract/openapi.yaml`.
+
+## Хранение данных
+
+Данные живут в памяти процесса сервера: перезапуск сбрасывает их к трём стартовым типам встреч.
 
 ---
 

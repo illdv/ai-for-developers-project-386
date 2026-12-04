@@ -17,7 +17,7 @@ typos = "1.52.2"
 vacuum = "0.43.0"
 
 [tasks.install]
-run = "npm install"
+run = ["npm install", "npm exec -w web -- playwright install chromium"]
 
 [tasks.generate]
 description = "TypeSpec → OpenAPI (+ vacuum) → SDK фронтенда и типы сервера"

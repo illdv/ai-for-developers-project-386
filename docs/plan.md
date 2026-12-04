@@ -11,7 +11,7 @@
 | Фронтенд    | Vite + React + TypeScript + **Mantine**       | SPA без SSR; у Mantine готовый Calendar/DatePicker — под сценарий букинга                                                                                                                       |
 | SDK клиента | `@hey-api/openapi-ts`                         | зрелый генератор TS-клиента из OpenAPI (проверено; альтернативы: orval, openapi-fetch)                                                                                                          |
 | Хранение    | в памяти + async-мьютекс                      | Node однопоточен, но между проверкой слота и записью есть `await`; мьютекс сериализует букинг — гонки двух одновременных запросов решены без БД; ограничение «перезапуск сбрасывает» — в README |
-| Тесты       | Vitest                                        | дымовый тест на каркасе, юниты и интеграция — с фичами                                                                                                                                          |
+| Тесты       | Vitest + Playwright                           | дымовый тест на каркасе, юниты и интеграция — с фичами                                                                                                                                          |
 | Деплой      | Render (один сервис: API + собранная статика) | просто, бесплатно, без CORS                                                                                                                                                                     |
 
 ## Инструменты проверок (по dev-quality-gates)
@@ -85,8 +85,8 @@ GET    /api/bookings                   — предстоящие (владел�
    - `.github/workflows/ci.yml`: на каждый push → mise + `mise run check` (hexlet-check.yml не тронут)
    - `/init` → AGENTS.md сокращён (команды, гетчи окружения, устройство, правила)
    - проверено: проверки падают на нарушении (adopt.md §6), CI зелёный
-2. TypeSpec-контракт → emit `openapi.yaml` в репо (+ vacuum lint спеки)
-3. Генерация: SDK в `web/`, типы в `server/` (generated-code gate в CI)
+2. TypeSpec-контракт → emit `openapi.yaml` в репо (+ vacuum lint спеки) ✅ (`contract/`, #12)
+3. Генерация: SDK в `web/`, типы в `server/` (generated-code gate в CI) ✅ (`mise run generate`, #12)
 4. Сервер: in-memory стор, логика слотов (окно/часы/шаг), мьютексный букинг, 409 на пересечение
 5. Тесты: прямые запросы к API (слоты, пересечения — частичное / разные типы / подряд, гонка 2×`Promise.all`) и браузерный сценарий с настоящим сервером
 6. UI: три экрана, Mantine (Calendar для выбора дня)
