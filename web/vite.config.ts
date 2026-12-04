@@ -2,7 +2,8 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
-// SDK ходит на тот же origin (/api), dev и preview проксируют на сервер.
+// SDK ходит на тот же origin (/api), dev-сервер проксирует на API
+// (vite preview наследует server.proxy).
 const apiOrigin = process.env.API_ORIGIN ?? "http://localhost:3000";
 
 // https://vite.dev/config/

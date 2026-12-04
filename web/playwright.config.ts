@@ -1,8 +1,25 @@
+import { createServer } from "node:net";
 import { defineConfig, devices } from "@playwright/test";
 
-// Порты отличаются от dev (3000/5173), чтобы прогон не конфликтовал с `mise run dev`.
-const apiPort = 3100;
-const webPort = 4173;
+// Свободный порт от ОС: параллельные прогоны (worktree, dev-сервер) не конфликтуют.
+function freePort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const server = createServer().once("error", reject);
+    server.listen(0, () => {
+      const address = server.address();
+      server.close(() =>
+        typeof address === "object" && address ? resolve(address.port) : reject(),
+      );
+    });
+  });
+}
+
+// Конфиг перечитывается в каждом воркере: порты выбирает основной процесс
+// и передаёт воркерам через окружение.
+process.env.E2E_API_PORT ??= String(await freePort());
+process.env.E2E_WEB_PORT ??= String(await freePort());
+const apiUrl = `http://localhost:${process.env.E2E_API_PORT}`;
+const webUrl = `http://localhost:${process.env.E2E_WEB_PORT}`;
 
 // Браузерный сценарий: собранный фронтенд (vite preview, /api проксируется)
 // и настоящий сервер с системными часами. Сервер один на прогон, данные
@@ -13,7 +30,7 @@ export default defineConfig({
   workers: 1,
   reporter: process.env.CI ? "github" : "list",
   use: {
-    baseURL: `http://localhost:${webPort}`,
+    baseURL: webUrl,
     trace: "retain-on-failure",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
@@ -21,15 +38,13 @@ export default defineConfig({
     {
       command: "npm run start:test -w server",
       cwd: "..",
-      env: { PORT: String(apiPort) },
-      url: `http://localhost:${apiPort}/api/health`,
-      reuseExistingServer: false,
+      env: { PORT: process.env.E2E_API_PORT },
+      url: `${apiUrl}/api/health`,
     },
     {
-      command: `vite build && vite preview --port ${webPort} --strictPort`,
-      env: { API_ORIGIN: `http://localhost:${apiPort}` },
-      url: `http://localhost:${webPort}`,
-      reuseExistingServer: false,
+      command: `vite build && vite preview --port ${process.env.E2E_WEB_PORT} --strictPort`,
+      env: { API_ORIGIN: apiUrl },
+      url: webUrl,
     },
   ],
 });
