@@ -1,5 +1,5 @@
 import { Mutex } from "async-mutex";
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import { errorBody, type Booking, type EventType, type Meeting } from "./api.js";
 import { readJsonBody } from "./body.js";
 import { checkStart, freeSlots, overlapsBusy, schedulingPolicy } from "./scheduling.js";
@@ -36,16 +36,12 @@ export function createApp(deps: AppDeps) {
     })
     .get("/api/event-types/:id", (c) => {
       const eventType = store.findEventType(c.req.param("id"));
-      if (!eventType) {
-        return c.json(errorBody("event_type_not_found", "Тип встречи не найден"), 404);
-      }
+      if (!eventType) return eventTypeNotFound(c);
       return c.json(eventType);
     })
     .get("/api/event-types/:id/slots", (c) => {
       const eventType = store.findEventType(c.req.param("id"));
-      if (!eventType) {
-        return c.json(errorBody("event_type_not_found", "Тип встречи не найден"), 404);
-      }
+      if (!eventType) return eventTypeNotFound(c);
       return c.json({
         days: freeSlots(deps.now(), eventType.durationMinutes, store.busyIntervals()),
       });
@@ -55,9 +51,7 @@ export function createApp(deps: AppDeps) {
       if (!body.ok) return body.response;
       const { eventTypeId, guestName, guestEmail } = body.data;
       const eventType = store.findEventType(eventTypeId);
-      if (!eventType) {
-        return c.json(errorBody("event_type_not_found", "Тип встречи не найден"), 404);
-      }
+      if (!eventType) return eventTypeNotFound(c);
       const checked = checkStart(deps.now(), body.data.start, eventType.durationMinutes);
       if (!checked.ok) return c.json(errorBody("invalid_start", checked.message), 400);
       const { start, end } = checked.interval;
@@ -99,6 +93,10 @@ export function createApp(deps: AppDeps) {
         }));
       return c.json(upcoming);
     });
+}
+
+function eventTypeNotFound(c: Context) {
+  return c.json(errorBody("event_type_not_found", "Тип встречи не найден"), 404);
 }
 
 function formatDateTime(value: Temporal.PlainDateTime) {
