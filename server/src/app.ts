@@ -3,7 +3,7 @@ import { Hono, type Context } from "hono";
 import { errorBody, type Booking, type EventType, type Meeting } from "./api.js";
 import { readJsonBody } from "./body.js";
 import { checkStart, freeSlots, overlapsBusy, schedulingPolicy } from "./scheduling.js";
-import { newBookingSchema, newEventTypeSchema } from "./schemas.js";
+import { zCreateBookingBody, zCreateEventTypeBody } from "./generated/zod/zod.gen.js";
 import { createStore } from "./store.js";
 
 export type AppDeps = {
@@ -24,7 +24,7 @@ export function createApp(deps: AppDeps) {
     .get("/api/scheduling-policy", (c) => c.json(schedulingPolicy(deps.now())))
     .get("/api/event-types", (c) => c.json(store.listEventTypes()))
     .post("/api/event-types", async (c) => {
-      const body = await readJsonBody(c, newEventTypeSchema);
+      const body = await readJsonBody(c, zCreateEventTypeBody);
       if (!body.ok) return body.response;
       if (!store.addEventType(body.data)) {
         return c.json(
@@ -47,7 +47,7 @@ export function createApp(deps: AppDeps) {
       });
     })
     .post("/api/bookings", async (c) => {
-      const body = await readJsonBody(c, newBookingSchema);
+      const body = await readJsonBody(c, zCreateBookingBody);
       if (!body.ok) return body.response;
       const { eventTypeId, guestName, guestEmail } = body.data;
       const eventType = store.findEventType(eventTypeId);

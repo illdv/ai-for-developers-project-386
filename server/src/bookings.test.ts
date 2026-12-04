@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { seedEventTypes } from "./store.js";
+import { callApi, postJson } from "./test/contract.js";
 import { startServer, type TestServer } from "./test/server.js";
 
 // Понедельник 2026-12-07: окно записи — вт 2026-12-08 … пн 2026-12-21,
@@ -9,11 +10,7 @@ const now = Temporal.ZonedDateTime.from("2026-12-07T09:00[Europe/Moscow]");
 const guest = { guestName: "Анна", guestEmail: "anna@example.com" };
 
 const book = (server: TestServer, body: unknown) =>
-  fetch(`${server.baseUrl}/api/bookings`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: typeof body === "string" ? body : JSON.stringify(body),
-  });
+  callApi("createBooking", `${server.baseUrl}/api/bookings`, postJson(body));
 
 describe("бронирование слота", () => {
   let server: TestServer;
@@ -31,7 +28,7 @@ describe("бронирование слота", () => {
     const res = await book(server, { eventTypeId: "15min", start: "2026-12-08T10:00", ...guest });
 
     expect(res.status).toBe(201);
-    expect(await res.json()).toEqual({
+    expect(res.body).toEqual({
       eventTypeId: "15min",
       start: "2026-12-08T10:00",
       end: "2026-12-08T10:15",
@@ -43,29 +40,31 @@ describe("бронирование слота", () => {
   const valid = { eventTypeId: "30min", start: "2026-12-09T10:00", ...guest };
 
   it.each([
-    ["пустое имя", { ...valid, guestName: "" }],
-    ["имя из пробелов", { ...valid, guestName: "   " }],
-    ["имя длиннее 100", { ...valid, guestName: "а".repeat(101) }],
-    ["email без @", { ...valid, guestEmail: "anna.example.com" }],
-    ["email без домена", { ...valid, guestEmail: "anna@" }],
-    ["email длиннее 254", { ...valid, guestEmail: `${"a".repeat(64)}@${"b".repeat(186)}.com` }],
-    ["нет типа", { start: valid.start, ...guest }],
-    ["start числом", { ...valid, start: 10 }],
-    ["невалидный JSON", "{"],
-  ])("отвечает 400 invalid_body: %s", async (_case, body) => {
+    ["пустое имя", { ...valid, guestName: "" }, "Укажите имя"],
+    ["имя из пробелов", { ...valid, guestName: "   " }, "Укажите имя"],
+    ["имя длиннее 100", { ...valid, guestName: "а".repeat(101) }, "Имя — не длиннее 100 символов"],
+    ["email без @", { ...valid, guestEmail: "anna.example.com" }, "Email — неверный формат"],
+    ["email без домена", { ...valid, guestEmail: "anna@" }, "Email — неверный формат"],
+    [
+      "email длиннее 254",
+      { ...valid, guestEmail: `${"a".repeat(64)}@${"b".repeat(186)}.com` },
+      "Email — не длиннее 254 символов",
+    ],
+    ["нет типа", { start: valid.start, ...guest }, "Укажите тип встречи"],
+    ["start числом", { ...valid, start: 10 }, "Время начала — строка"],
+    ["невалидный JSON", "{", "Тело запроса — не JSON"],
+  ])("отвечает 400 invalid_body: %s", async (_case, body, message) => {
     const res = await book(server, body);
 
     expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({
-      error: { code: "invalid_body", message: expect.any(String) },
-    });
+    expect(res.body).toEqual({ error: { code: "invalid_body", message } });
   });
 
   it("отвечает 404 event_type_not_found на несуществующий тип", async () => {
     const res = await book(server, { ...valid, eventTypeId: "nope" });
 
     expect(res.status).toBe(404);
-    expect(await res.json()).toEqual({
+    expect(res.body).toEqual({
       error: { code: "event_type_not_found", message: "Тип встречи не найден" },
     });
   });
@@ -84,9 +83,25 @@ describe("бронирование слота", () => {
     const res = await book(server, { ...valid, eventTypeId, start });
 
     expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({
+    expect(res.body).toEqual({
       error: { code: "invalid_start", message: expect.any(String) },
     });
+  });
+
+  it("хранит и отдаёт имя без пробелов по краям; лимит длины — после обрезки", async () => {
+    const guestName = "а".repeat(100);
+    const res = await book(server, {
+      ...valid,
+      start: "2026-12-11T10:00",
+      guestName: `  ${guestName}  `,
+    });
+
+    expect(res.status).toBe(201);
+    expect(res.body).toMatchObject({ start: "2026-12-11T10:00", guestName });
+    const meetings = (await callApi("listMeetings", `${server.baseUrl}/api/bookings`)).body;
+    expect(meetings).toContainEqual(
+      expect.objectContaining({ start: "2026-12-11T10:00", guestName }),
+    );
   });
 
   it("принимает последний слот дня и последний день окна", async () => {
@@ -105,8 +120,8 @@ describe("бронирование слота", () => {
 type SlotsBody = { days: { date: string; slots: string[] }[] };
 
 async function slotsOn(server: TestServer, eventTypeId: string, date: string) {
-  const res = await fetch(`${server.baseUrl}/api/event-types/${eventTypeId}/slots`);
-  const { days } = (await res.json()) as SlotsBody;
+  const res = await callApi("listSlots", `${server.baseUrl}/api/event-types/${eventTypeId}/slots`);
+  const { days } = res.body as SlotsBody;
   return days.find((day) => day.date === date)!.slots;
 }
 
@@ -115,11 +130,11 @@ describe("запрет частичного пересечения разных 
 
   beforeAll(async () => {
     server = await startServer(() => now, seedEventTypes);
-    const created = await fetch(`${server.baseUrl}/api/event-types`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: "hour", title: "Встреча на час", durationMinutes: 60 }),
-    });
+    const created = await callApi(
+      "createEventType",
+      `${server.baseUrl}/api/event-types`,
+      postJson({ id: "hour", title: "Встреча на час", durationMinutes: 60 }),
+    );
     expect(created.status).toBe(201);
   });
 
@@ -132,7 +147,7 @@ describe("запрет частичного пересечения разных 
     const res = await book(server, { eventTypeId: "30min", start: "2026-12-08T10:30", ...guest });
 
     expect(res.status).toBe(409);
-    expect(await res.json()).toEqual({
+    expect(res.body).toEqual({
       error: { code: "slot_conflict", message: "Время только что заняли, выберите другое" },
     });
   });
