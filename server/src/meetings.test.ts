@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { seedEventTypes } from "./store.js";
+import { callApi, postJson } from "./test/contract.js";
 import { startServer, type TestServer } from "./test/server.js";
 
 const at = (iso: string) => Temporal.ZonedDateTime.from(`${iso}[Europe/Moscow]`);
@@ -15,18 +16,18 @@ describe("список предстоящих встреч", () => {
   let server: TestServer;
 
   const book = async (eventTypeId: string, start: string) => {
-    const res = await fetch(`${server.baseUrl}/api/bookings`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ eventTypeId, start, ...guest }),
-    });
+    const res = await callApi(
+      "createBooking",
+      `${server.baseUrl}/api/bookings`,
+      postJson({ eventTypeId, start, ...guest }),
+    );
     expect(res.status).toBe(201);
   };
 
   const list = async () => {
-    const res = await fetch(`${server.baseUrl}/api/bookings`);
+    const res = await callApi("listMeetings", `${server.baseUrl}/api/bookings`);
     expect(res.status).toBe(200);
-    return res.json();
+    return res.body;
   };
 
   beforeAll(async () => {

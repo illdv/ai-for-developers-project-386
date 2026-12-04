@@ -335,9 +335,9 @@ components:
             - intro
         title:
           type: string
-          minLength: 1
           maxLength: 100
-          description: Название, непустое после обрезки пробелов.
+          pattern: \S
+          description: 'Название, непустое после обрезки пробелов: сервер обрезает пробелы по краям до проверки и хранит обрезанным.'
         description:
           type: string
           maxLength: 500
@@ -372,9 +372,9 @@ components:
             - intro
         title:
           type: string
-          minLength: 1
           maxLength: 100
-          description: Название, непустое после обрезки пробелов.
+          pattern: \S
+          description: 'Название, непустое после обрезки пробелов: сервер обрезает пробелы по краям до проверки и хранит обрезанным.'
         durationMinutes:
           type: integer
           format: int32
@@ -468,20 +468,24 @@ components:
         - guestEmail
       properties:
         eventTypeId:
-          $ref: '#/components/schemas/EventTypeId'
-          description: Тип встречи, на который записывается гость.
+          type: string
+          description: |-
+            Тип встречи, на который записывается гость: slug `[a-z0-9-]{1,64}`.
+            Формат здесь не проверяется схемой: неизвестный или кривой id — 404 `event_type_not_found`.
           examples:
             - intro
         start:
-          $ref: '#/components/schemas/LocalDateTime'
-          description: 'Начало: `date` и старт `HH:mm` из ответа слотов.'
+          type: string
+          description: |-
+            Начало `YYYY-MM-DDTHH:mm` в Europe/Moscow: `date` и старт `HH:mm` из ответа слотов.
+            Формат проверяется вместе с правилами записи после типа: нарушение — 400 `invalid_start`.
           examples:
             - 2026-12-08T10:00
         guestName:
           type: string
-          minLength: 1
           maxLength: 100
-          description: Имя гостя, непустое после обрезки пробелов.
+          pattern: \S
+          description: 'Имя гостя, непустое после обрезки пробелов: сервер обрезает пробелы по краям до проверки и хранит обрезанным.'
           examples:
             - Анна
         guestEmail:

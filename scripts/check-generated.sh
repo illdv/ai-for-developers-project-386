@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Перегенерация контракта не должна менять файлы: openapi.yaml, SDK и
-# серверные типы обязаны совпадать с contract/main.tsp. На чистом checkout
-# (CI) это же ловит незакоммиченный сгенерированный код.
+# Перегенерация контракта не должна менять файлы: openapi.yaml, SDK, серверные
+# типы и zod-схемы (server/src/generated) обязаны совпадать с contract/main.tsp.
+# На чистом checkout (CI) это же ловит незакоммиченный сгенерированный код.
 set -euo pipefail
 
 paths=(contract/openapi.yaml server/src/generated web/src/client)

@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { seedEventTypes } from "./store.js";
+import { callApi } from "./test/contract.js";
 import { startServer } from "./test/server.js";
 
 // Понедельник 2026-12-07: окно записи — вт 2026-12-08 … пн 2026-12-21.
@@ -22,10 +23,10 @@ afterAll(() => server.close());
 
 describe("политика записи", () => {
   it("отдаёт таймзону, рабочие часы, шаг и окно [завтра, завтра+13]", async () => {
-    const res = await fetch(`${server.baseUrl}/api/scheduling-policy`);
+    const res = await callApi("getSchedulingPolicy", `${server.baseUrl}/api/scheduling-policy`);
 
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({
+    expect(res.body).toEqual({
       timeZone: "Europe/Moscow",
       workingHours: { start: "10:00", end: "19:00" },
       slotStepMinutes: 30,
@@ -37,9 +38,9 @@ describe("политика записи", () => {
 type SlotsBody = { days: { date: string; slots: string[] }[] };
 
 async function slotsOf(baseUrl: string, id: string): Promise<SlotsBody> {
-  const res = await fetch(`${baseUrl}/api/event-types/${id}/slots`);
+  const res = await callApi("listSlots", `${baseUrl}/api/event-types/${id}/slots`);
   expect(res.status).toBe(200);
-  return (await res.json()) as SlotsBody;
+  return res.body as SlotsBody;
 }
 
 describe("слоты типа встречи", () => {
@@ -71,8 +72,8 @@ describe("слоты типа встречи", () => {
       seedEventTypes,
     );
     try {
-      const policy = await fetch(`${late.baseUrl}/api/scheduling-policy`);
-      expect(await policy.json()).toMatchObject({
+      const policy = await callApi("getSchedulingPolicy", `${late.baseUrl}/api/scheduling-policy`);
+      expect(policy.body).toMatchObject({
         bookingWindow: { startDate: "2026-12-26", endDate: "2027-01-08" },
       });
 
@@ -139,10 +140,10 @@ describe("слоты типа встречи", () => {
   });
 
   it("отвечает 404 event_type_not_found на несуществующий тип", async () => {
-    const res = await fetch(`${server.baseUrl}/api/event-types/nope/slots`);
+    const res = await callApi("listSlots", `${server.baseUrl}/api/event-types/nope/slots`);
 
     expect(res.status).toBe(404);
-    expect(await res.json()).toEqual({
+    expect(res.body).toEqual({
       error: { code: "event_type_not_found", message: "Тип встречи не найден" },
     });
   });

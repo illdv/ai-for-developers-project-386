@@ -3,7 +3,7 @@
 ## Команды
 
 - `mise run check` — все проверки (oxlint, oxfmt, typos, jactionlint, knip, typecheck, тесты API, Playwright, «перегенерация без диффа»). Должна быть зелёной до завершения любой задачи.
-- `mise run generate` — TypeSpec (`contract/main.tsp`) → `contract/openapi.yaml` (+ vacuum) → SDK `web/src/client` и типы `server/src/generated`. Сгенерированное коммитится, руками не правится.
+- `mise run generate` — TypeSpec (`contract/main.tsp`) → `contract/openapi.yaml` (+ vacuum) → SDK `web/src/client`, типы `server/src/generated/api.ts` и zod-схемы `server/src/generated/zod` (валидация тел запросов и проверка ответов в API-тестах). Сгенерированное коммитится, руками не правится.
 - `mise run dev` — сервер (3000) и веб (5173). Фоном: `mise daemons start` / `mise daemons stop` / `mise daemons ls`.
 - `mise run install` — npm-зависимости; `mise run build` — сборка обоих пакетов.
 - Точечно: `npm run lint`, `npm run typecheck`, `npm test -w server`, `mise run e2e` (Playwright).
