@@ -3,6 +3,7 @@ import { Link } from "react-router";
 
 import { eventTypes } from "../data/eventTypes";
 import { ownerName } from "../data/owner";
+import { formatDuration } from "../format";
 
 export function MainPage() {
   return (
@@ -24,7 +25,7 @@ export function MainPage() {
               <Title order={2} size="h4">
                 {type.title}
               </Title>
-              <Text c="dimmed">{type.durationMinutes} мин</Text>
+              <Text c="dimmed">{formatDuration(type.durationMinutes)}</Text>
             </Group>
             {type.description ? <Text c="dimmed">{type.description}</Text> : null}
           </Card>

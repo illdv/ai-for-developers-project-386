@@ -30,7 +30,16 @@ describe("каталог типов встреч", () => {
     ).toBeInTheDocument();
     expect(within(intro).getByText("30 мин")).toBeInTheDocument();
 
+    const halfHour = screen.getByRole("link", { name: /Встреча на 30 минут/ });
+    expect(
+      within(halfHour).getByRole("heading", { level: 2, name: "Встреча на 30 минут" }),
+    ).toBeInTheDocument();
+    expect(within(halfHour).getByText("30 мин")).toBeInTheDocument();
+
     const short = screen.getByRole("link", { name: /Встреча на 15 минут/ });
+    expect(
+      within(short).getByRole("heading", { level: 2, name: "Встреча на 15 минут" }),
+    ).toBeInTheDocument();
     expect(within(short).getByText("15 мин")).toBeInTheDocument();
   });
 
