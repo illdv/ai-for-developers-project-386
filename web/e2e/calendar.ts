@@ -15,10 +15,15 @@ const months = [
   "декабря",
 ];
 
+// Подпись дня «8 декабря 2026» — так дату называют календарь и таблица владельца.
+export function dateLabel(date: string) {
+  const [year, month, day] = date.split("-").map(Number);
+  return `${day} ${months[month - 1]} ${year}`;
+}
+
 // Кнопка дня в календаре по подписи «8 декабря 2026».
 export function dayButton(calendar: Locator, date: string) {
-  const [year, month, day] = date.split("-").map(Number);
-  return calendar.getByRole("button", { name: `${day} ${months[month - 1]} ${year}`, exact: true });
+  return calendar.getByRole("button", { name: dateLabel(date), exact: true });
 }
 
 // Окно захватывает не больше двух месяцев: день не виден — листаем в доступную сторону.
