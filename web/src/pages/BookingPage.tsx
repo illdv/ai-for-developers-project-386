@@ -1,7 +1,19 @@
-import { Alert, Anchor, Badge, Box, Container, Group, Loader, Text, Title } from "@mantine/core";
+import {
+  Alert,
+  Anchor,
+  Badge,
+  Container,
+  Group,
+  Loader,
+  SimpleGrid,
+  Stack,
+  Text,
+  Title,
+} from "@mantine/core";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 
+import { BookingPanel } from "../booking/BookingPanel";
 import { getEventType, type EventType } from "../client";
 import { formatDuration } from "../format";
 
@@ -11,8 +23,8 @@ type State =
   | { status: "error" }
   | { status: "ok"; eventType: EventType };
 
-// Страница записи: шапка типа из API, календарь и форма бронирования
-// появятся следующими срезами спеки.
+// Страница записи — двухпанельный мастер: слева шапка типа,
+// справа панель «календарь + слоты дня → форма».
 export function BookingPage() {
   const { id = "" } = useParams();
   // Результат помнит, для какого id загружен: при смене маршрута
@@ -37,7 +49,7 @@ export function BookingPage() {
   }, [id]);
 
   return (
-    <Container size="sm" py="xl">
+    <Container size="lg" py="xl">
       <Anchor component={Link} to="/">
         ← Каталог
       </Anchor>
@@ -53,23 +65,19 @@ export function BookingPage() {
         </Title>
       ) : null}
       {state.status === "ok" ? (
-        <>
-          <Title order={1} mt="md">
-            {state.eventType.title}
-          </Title>
-          <Group gap="sm" mt="xs">
-            <Text c="dimmed">{formatDuration(state.eventType.durationMinutes)}</Text>
-            <Badge variant="light">Europe/Moscow · МСК</Badge>
-          </Group>
-          {state.eventType.description ? (
-            <Text c="dimmed" mt="sm">
-              {state.eventType.description}
-            </Text>
-          ) : null}
-          <Box mt="xl" p="xl" ta="center" c="dimmed" style={{ border: "1px dashed currentColor" }}>
-            <Text>Календарь и форма записи появятся на следующем этапе</Text>
-          </Box>
-        </>
+        <SimpleGrid cols={{ base: 1, md: 2 }} spacing="xl" mt="md">
+          <Stack gap="xs">
+            <Title order={1}>{state.eventType.title}</Title>
+            <Group gap="sm">
+              <Text c="dimmed">{formatDuration(state.eventType.durationMinutes)}</Text>
+              <Badge variant="light">Europe/Moscow · МСК</Badge>
+            </Group>
+            {state.eventType.description ? (
+              <Text c="dimmed">{state.eventType.description}</Text>
+            ) : null}
+          </Stack>
+          <BookingPanel key={state.eventType.id} eventType={state.eventType} />
+        </SimpleGrid>
       ) : null}
     </Container>
   );
