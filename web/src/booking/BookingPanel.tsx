@@ -12,7 +12,7 @@ import {
   Title,
 } from "@mantine/core";
 import { DatePicker } from "@mantine/dates";
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
 
 import {
@@ -20,17 +20,11 @@ import {
   getSchedulingPolicy,
   listSlots,
   type Booking,
-  type BookingWindow,
-  type DaySlots,
   type EventType,
 } from "../client";
 import { formatDate, formatInterval } from "../format";
-import { validateBookingForm } from "./bookingForm";
-
-type State =
-  | { status: "loading" }
-  | { status: "error" }
-  | { status: "ok"; window: BookingWindow; days: DaySlots[] };
+import { useLoad } from "../useLoad";
+import { validateBookingForm, type BookingFormErrors } from "./bookingForm";
 
 // Выбранный слот: дата и старт как есть из ответа слотов — их и отправит бронирование.
 type Selection = { date: string; start: string };
@@ -44,33 +38,18 @@ export function BookingPanel({
   eventType: EventType;
   onBooked: (booking: Booking) => void;
 }) {
-  const [state, setState] = useState<State>({ status: "loading" });
+  const [state, setState] = useLoad(eventType.id, async (signal) => {
+    const [policy, slots] = await Promise.all([
+      getSchedulingPolicy({ signal }),
+      listSlots({ path: { id: eventType.id }, signal }),
+    ]);
+    if (!policy.data || !slots.data) return { status: "error" as const };
+    return { status: "ok" as const, window: policy.data.bookingWindow, days: slots.data.days };
+  });
   const [date, setDate] = useState<string | null>(null);
   const [selection, setSelection] = useState<Selection | null>(null);
   // Слот заняли, пока гость заполнял форму: слоты перечитаны, выбор сброшен.
   const [conflict, setConflict] = useState(false);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    Promise.all([
-      getSchedulingPolicy({ signal: controller.signal }),
-      listSlots({ path: { id: eventType.id }, signal: controller.signal }),
-    ]).then(
-      ([policy, slots]) => {
-        if (policy.data && slots.data)
-          setState({
-            status: "ok",
-            window: policy.data.bookingWindow,
-            days: slots.data.days,
-          });
-        else setState({ status: "error" });
-      },
-      () => {
-        if (!controller.signal.aborted) setState({ status: "error" });
-      },
-    );
-    return () => controller.abort();
-  }, [eventType.id]);
 
   if (state.status === "loading") return <Loader />;
   if (state.status === "error")
@@ -166,8 +145,6 @@ export function BookingPanel({
   );
 }
 
-type FormErrors = { guestName?: string; guestEmail?: string };
-
 // Форма гостя выбранного слота: клиент валидирует теми же правилами, что сервер.
 function BookingForm({
   eventType,
@@ -184,7 +161,7 @@ function BookingForm({
 }) {
   const [guestName, setGuestName] = useState("");
   const [guestEmail, setGuestEmail] = useState("");
-  const [errors, setErrors] = useState<FormErrors>({});
+  const [errors, setErrors] = useState<BookingFormErrors>({});
   const [failure, setFailure] = useState<string>();
   const [submitting, setSubmitting] = useState(false);
 

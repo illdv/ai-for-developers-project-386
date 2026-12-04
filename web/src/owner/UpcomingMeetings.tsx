@@ -1,25 +1,15 @@
 import { Alert, Box, Loader, Stack, Table, Text, Title } from "@mantine/core";
-import { useEffect, useState } from "react";
 
-import { listMeetings, type Meeting } from "../client";
-import { formatDate, formatDuration } from "../format";
-
-type State = { status: "loading" } | { status: "error" } | { status: "ok"; meetings: Meeting[] };
+import { listMeetings } from "../client";
+import { formatDuration, formatMeetingTime } from "../format";
+import { useLoad } from "../useLoad";
 
 // Предстоящие встречи всех типов: фильтр и порядок задаёт сервер.
 export function UpcomingMeetings() {
-  const [state, setState] = useState<State>({ status: "loading" });
-
-  useEffect(() => {
-    const controller = new AbortController();
-    listMeetings({ signal: controller.signal }).then(
-      ({ data }) => setState(data ? { status: "ok", meetings: data } : { status: "error" }),
-      () => {
-        if (!controller.signal.aborted) setState({ status: "error" });
-      },
-    );
-    return () => controller.abort();
-  }, []);
+  const [state] = useLoad("", async (signal) => {
+    const { data } = await listMeetings({ signal });
+    return data ? { status: "ok" as const, meetings: data } : { status: "error" as const };
+  });
 
   return (
     <Stack w="100%">
@@ -53,7 +43,7 @@ export function UpcomingMeetings() {
                     {formatDuration(meeting.eventType.durationMinutes)}
                   </Text>
                 </Table.Td>
-                <Table.Td>{formatMeetingTime(meeting)}</Table.Td>
+                <Table.Td>{formatMeetingTime(meeting.start, meeting.end)}</Table.Td>
                 <Table.Td>
                   <Text>{meeting.guestName}</Text>
                   <Text fz="xs" c="dimmed">
@@ -67,10 +57,4 @@ export function UpcomingMeetings() {
       ) : null}
     </Stack>
   );
-}
-
-// «8 декабря 2026 · 10:00–10:30» из наивных "YYYY-MM-DDTHH:mm": встреча
-// целиком в рабочих часах одного дня.
-function formatMeetingTime({ start, end }: Meeting) {
-  return `${formatDate(start.slice(0, 10))} · ${start.slice(11)}–${end.slice(11)}`;
 }

@@ -11,45 +11,26 @@ import {
   Text,
   Title,
 } from "@mantine/core";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useParams } from "react-router";
 
 import { BookingPanel } from "../booking/BookingPanel";
 import { getEventType, type Booking, type EventType } from "../client";
-import { formatDate, formatDuration } from "../format";
-
-type State =
-  | { status: "loading" }
-  | { status: "not-found" }
-  | { status: "error" }
-  | { status: "ok"; eventType: EventType };
+import { formatDuration, formatMeetingTime } from "../format";
+import { useLoad } from "../useLoad";
 
 // Страница записи — двухпанельный мастер: слева шапка типа,
 // справа панель «календарь + слоты дня → форма».
 export function BookingPage() {
   const { id = "" } = useParams();
-  // Результат помнит, для какого id загружен: при смене маршрута
-  // показываем загрузку, пока не придёт ответ для нового id.
-  const [loaded, setLoaded] = useState<{ id: string; state: State }>();
-  const state: State = loaded?.id === id ? loaded.state : { status: "loading" };
+  const [state] = useLoad(id, async (signal) => {
+    const { data, error } = await getEventType({ path: { id }, signal });
+    if (data) return { status: "ok" as const, eventType: data };
+    if (error?.error.code === "event_type_not_found") return { status: "not-found" as const };
+    return { status: "error" as const };
+  });
   // Успех — полная замена содержимого страницы, не маршрут.
   const [booking, setBooking] = useState<Booking>();
-
-  useEffect(() => {
-    const controller = new AbortController();
-    getEventType({ path: { id }, signal: controller.signal }).then(
-      ({ data, error }) => {
-        if (data) setLoaded({ id, state: { status: "ok", eventType: data } });
-        else if (error?.error.code === "event_type_not_found")
-          setLoaded({ id, state: { status: "not-found" } });
-        else setLoaded({ id, state: { status: "error" } });
-      },
-      () => {
-        if (!controller.signal.aborted) setLoaded({ id, state: { status: "error" } });
-      },
-    );
-    return () => controller.abort();
-  }, [id]);
 
   if (state.status === "ok" && booking?.eventTypeId === id) {
     return (
@@ -111,16 +92,12 @@ function BookingSuccess({
   booking: Booking;
   onAgain: () => void;
 }) {
-  const [date, start] = booking.start.split("T");
-  const end = booking.end.split("T")[1];
   return (
     <Container size="sm" py="xl">
       <Stack align="center" gap="sm">
         <Title order={1}>Вы записаны</Title>
         <Text fw={700}>{eventType.title}</Text>
-        <Text>
-          {formatDate(date)} · {start}–{end} (МСК)
-        </Text>
+        <Text>{formatMeetingTime(booking.start, booking.end)} (МСК)</Text>
         <Text c="dimmed">
           {booking.guestName} · {booking.guestEmail}
         </Text>

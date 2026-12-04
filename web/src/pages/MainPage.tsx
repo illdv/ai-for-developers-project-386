@@ -1,29 +1,16 @@
 import { Alert, Card, Container, Group, Loader, Stack, Text, Title } from "@mantine/core";
-import { useEffect, useState } from "react";
 import { Link } from "react-router";
 
-import { listEventTypes, type EventType } from "../client";
+import { listEventTypes } from "../client";
 import { ownerName } from "../data/owner";
 import { formatDuration } from "../format";
-
-type State =
-  | { status: "loading" }
-  | { status: "error" }
-  | { status: "ok"; eventTypes: EventType[] };
+import { useLoad } from "../useLoad";
 
 export function MainPage() {
-  const [state, setState] = useState<State>({ status: "loading" });
-
-  useEffect(() => {
-    const controller = new AbortController();
-    listEventTypes({ signal: controller.signal }).then(
-      ({ data }) => setState(data ? { status: "ok", eventTypes: data } : { status: "error" }),
-      () => {
-        if (!controller.signal.aborted) setState({ status: "error" });
-      },
-    );
-    return () => controller.abort();
-  }, []);
+  const [state] = useLoad("", async (signal) => {
+    const { data } = await listEventTypes({ signal });
+    return data ? { status: "ok" as const, eventTypes: data } : { status: "error" as const };
+  });
 
   return (
     <Container size="sm" py="xl">

@@ -13,18 +13,21 @@ import {
 import { useState, type FormEvent } from "react";
 
 import { createEventType } from "../client";
-import { validateEventTypeForm, type EventTypeForm } from "../owner/eventTypeForm";
+import {
+  validateEventTypeForm,
+  type EventTypeForm,
+  type EventTypeFormErrors,
+} from "../owner/eventTypeForm";
 import { UpcomingMeetings } from "../owner/UpcomingMeetings";
 
 const emptyForm: EventTypeForm = { id: "", title: "", description: "", durationMinutes: 30 };
 
 type Result = { ok: true } | { ok: false; message: string };
-type FormErrors = Partial<Record<keyof EventTypeForm, string>>;
 
 // Экран владельца: слева создание типа встречи, справа предстоящие встречи.
 export function OwnerPage() {
   const [form, setForm] = useState(emptyForm);
-  const [errors, setErrors] = useState<FormErrors>({});
+  const [errors, setErrors] = useState<EventTypeFormErrors>({});
   const [result, setResult] = useState<Result>();
   const [submitting, setSubmitting] = useState(false);
 

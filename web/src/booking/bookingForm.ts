@@ -1,7 +1,7 @@
 import type { NewBooking } from "../client";
 
 type Guest = Pick<NewBooking, "guestName" | "guestEmail">;
-type FormErrors = Partial<Record<keyof Guest, string>>;
+export type BookingFormErrors = Partial<Record<keyof Guest, string>>;
 
 // Формат email как у z.email() на сервере (zod 4, regexes.email).
 const emailPattern =
@@ -10,8 +10,8 @@ const emailPattern =
 // Правила полей гостя из спеки, дубль серверной схемы для UX: сервер — вторая линия.
 export function validateBookingForm(
   form: Guest,
-): { ok: true; guest: Guest } | { ok: false; errors: FormErrors } {
-  const errors: FormErrors = {};
+): { ok: true; guest: Guest } | { ok: false; errors: BookingFormErrors } {
+  const errors: BookingFormErrors = {};
   const guestName = form.guestName.trim();
 
   if (guestName.length === 0) errors.guestName = "Укажите имя";

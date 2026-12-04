@@ -8,13 +8,13 @@ export type EventTypeForm = {
   durationMinutes: number | "";
 };
 
-type FormErrors = Partial<Record<keyof EventTypeForm, string>>;
+export type EventTypeFormErrors = Partial<Record<keyof EventTypeForm, string>>;
 
 // Правила «Типа встречи» из спеки, дубль серверной схемы для UX: сервер — вторая линия.
 export function validateEventTypeForm(
   form: EventTypeForm,
-): { ok: true; body: EventType } | { ok: false; errors: FormErrors } {
-  const errors: FormErrors = {};
+): { ok: true; body: EventType } | { ok: false; errors: EventTypeFormErrors } {
+  const errors: EventTypeFormErrors = {};
   const title = form.title.trim();
   const duration = form.durationMinutes;
 

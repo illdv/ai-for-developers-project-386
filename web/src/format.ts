@@ -34,3 +34,16 @@ export function formatDate(date: string): string {
   const [year, month, day] = date.split("-").map(Number);
   return `${day} ${months[month - 1]} ${year}`;
 }
+
+// Дата и время наивного "YYYY-MM-DDTHH:mm" — как есть, без Date и таймзоны браузера.
+function splitDateTime(value: string): { date: string; time: string } {
+  const [date, time] = value.split("T");
+  return { date, time };
+}
+
+// «8 декабря 2026 · 10:00–10:30» по наивным началу и концу: встреча целиком
+// в рабочих часах одного дня.
+export function formatMeetingTime(start: string, end: string): string {
+  const { date, time } = splitDateTime(start);
+  return `${formatDate(date)} · ${time}–${splitDateTime(end).time}`;
+}
