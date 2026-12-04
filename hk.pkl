@@ -16,7 +16,7 @@ local all = (fast) {
     batch = true
   }
   ["test"] {
-    glob = List("server/**/*.ts")
+    glob = List("server/**/*.ts", "web/**/*.ts", "web/**/*.tsx")
     check = "npm test"
     batch = true
   }

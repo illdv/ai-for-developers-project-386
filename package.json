@@ -12,7 +12,7 @@
     "lint": "oxlint && oxfmt --check",
     "lint:fix": "oxlint --fix && oxfmt",
     "typecheck": "npm run typecheck -w server && npm run typecheck -w web",
-    "test": "npm test -w server"
+    "test": "npm test -w server && npm test -w web"
   },
   "allowScripts": {
     "esbuild@0.28.2": true

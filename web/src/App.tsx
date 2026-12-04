@@ -1,10 +1,17 @@
 import "@mantine/core/styles.css";
-import { MantineProvider, Title } from "@mantine/core";
+import { MantineProvider } from "@mantine/core";
+import { Route, Routes } from "react-router";
+
+import { MainPage } from "./pages/MainPage";
+import { BookingPage } from "./pages/BookingPage";
 
 export default function App() {
   return (
     <MantineProvider>
-      <Title>Календарь звонков</Title>
+      <Routes>
+        <Route path="/" element={<MainPage />} />
+        <Route path="/event-types/:id" element={<BookingPage />} />
+      </Routes>
     </MantineProvider>
   );
 }
