@@ -13,3 +13,24 @@ export function formatInterval(start: string, durationMinutes: number): string {
 function pad(value: number) {
   return String(value).padStart(2, "0");
 }
+
+const months = [
+  "января",
+  "февраля",
+  "марта",
+  "апреля",
+  "мая",
+  "июня",
+  "июля",
+  "августа",
+  "сентября",
+  "октября",
+  "ноября",
+  "декабря",
+];
+
+// Дата «8 декабря 2026» по наивной строке "YYYY-MM-DD" — без Date и таймзоны браузера.
+export function formatDate(date: string): string {
+  const [year, month, day] = date.split("-").map(Number);
+  return `${day} ${months[month - 1]} ${year}`;
+}

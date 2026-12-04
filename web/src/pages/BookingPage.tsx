@@ -2,6 +2,7 @@ import {
   Alert,
   Anchor,
   Badge,
+  Button,
   Container,
   Group,
   Loader,
@@ -14,8 +15,8 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 
 import { BookingPanel } from "../booking/BookingPanel";
-import { getEventType, type EventType } from "../client";
-import { formatDuration } from "../format";
+import { getEventType, type Booking, type EventType } from "../client";
+import { formatDate, formatDuration } from "../format";
 
 type State =
   | { status: "loading" }
@@ -31,6 +32,8 @@ export function BookingPage() {
   // показываем загрузку, пока не придёт ответ для нового id.
   const [loaded, setLoaded] = useState<{ id: string; state: State }>();
   const state: State = loaded?.id === id ? loaded.state : { status: "loading" };
+  // Успех — полная замена содержимого страницы, не маршрут.
+  const [booking, setBooking] = useState<Booking>();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -47,6 +50,16 @@ export function BookingPage() {
     );
     return () => controller.abort();
   }, [id]);
+
+  if (state.status === "ok" && booking?.eventTypeId === id) {
+    return (
+      <BookingSuccess
+        eventType={state.eventType}
+        booking={booking}
+        onAgain={() => setBooking(undefined)}
+      />
+    );
+  }
 
   return (
     <Container size="lg" py="xl">
@@ -76,9 +89,48 @@ export function BookingPage() {
               <Text c="dimmed">{state.eventType.description}</Text>
             ) : null}
           </Stack>
-          <BookingPanel key={state.eventType.id} eventType={state.eventType} />
+          <BookingPanel
+            key={state.eventType.id}
+            eventType={state.eventType}
+            onBooked={setBooking}
+          />
         </SimpleGrid>
       ) : null}
+    </Container>
+  );
+}
+
+// Экран успеха: тип, интервал, данные гостя; «Записаться ещё» возвращает
+// к перечитанным слотам, ссылка — в каталог.
+function BookingSuccess({
+  eventType,
+  booking,
+  onAgain,
+}: {
+  eventType: EventType;
+  booking: Booking;
+  onAgain: () => void;
+}) {
+  const [date, start] = booking.start.split("T");
+  const end = booking.end.split("T")[1];
+  return (
+    <Container size="sm" py="xl">
+      <Stack align="center" gap="sm">
+        <Title order={1}>Вы записаны</Title>
+        <Text fw={700}>{eventType.title}</Text>
+        <Text>
+          {formatDate(date)} · {start}–{end} (МСК)
+        </Text>
+        <Text c="dimmed">
+          {booking.guestName} · {booking.guestEmail}
+        </Text>
+        <Group>
+          <Button onClick={onAgain}>Записаться ещё</Button>
+          <Anchor component={Link} to="/">
+            Вернуться в каталог
+          </Anchor>
+        </Group>
+      </Stack>
     </Container>
   );
 }
