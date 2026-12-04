@@ -24,3 +24,21 @@ export const newEventTypeSchema = z.object(
   },
   { error: "Тело запроса должно быть объектом" },
 );
+
+// «Бронирование»: тип, начало и данные гостя. Правила `start` (сетка, часы, окно)
+// проверяет политика записи после схемы — им нужна длительность типа.
+export const newBookingSchema = z.object(
+  {
+    eventTypeId: z.string({ error: "Укажите тип встречи" }),
+    start: z.string({ error: "Укажите время начала" }),
+    guestName: z
+      .string({ error: "Укажите имя" })
+      .trim()
+      .min(1, "Укажите имя")
+      .max(100, "Имя — не длиннее 100 символов"),
+    guestEmail: z
+      .email({ error: "Неверный формат email" })
+      .max(254, "Email — не длиннее 254 символов"),
+  },
+  { error: "Тело запроса должно быть объектом" },
+);

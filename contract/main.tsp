@@ -119,11 +119,76 @@ model Slots {
   days: DaySlots[];
 }
 
+/** Момент `YYYY-MM-DDTHH:mm` в Europe/Moscow без смещения. */
+@pattern("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$")
+scalar LocalDateTime extends string;
+
+/** Бронирование слота гостем. */
+@example(#{
+  eventTypeId: "intro",
+  start: "2026-12-08T10:00",
+  guestName: "Анна",
+  guestEmail: "anna@example.com",
+})
+model NewBooking {
+  /** Тип встречи, на который записывается гость. */
+  @example("intro")
+  eventTypeId: EventTypeId;
+
+  /** Начало: `date` и старт `HH:mm` из ответа слотов. */
+  @example("2026-12-08T10:00")
+  start: LocalDateTime;
+
+  /** Имя гостя, непустое после обрезки пробелов. */
+  @example("Анна")
+  @minLength(1)
+  @maxLength(100)
+  guestName: string;
+
+  /** Email гостя; доставляемость не проверяется. */
+  @example("anna@example.com")
+  @format("email")
+  @maxLength(254)
+  guestEmail: string;
+}
+
+/** Встреча — результат успешного бронирования. */
+@example(#{
+  eventTypeId: "intro",
+  start: "2026-12-08T10:00",
+  end: "2026-12-08T10:30",
+  guestName: "Анна",
+  guestEmail: "anna@example.com",
+})
+model Booking {
+  /** Тип встречи. */
+  @example("intro")
+  eventTypeId: EventTypeId;
+
+  /** Начало встречи. */
+  @example("2026-12-08T10:00")
+  start: LocalDateTime;
+
+  /** Конец встречи: начало + длительность типа. */
+  @example("2026-12-08T10:30")
+  end: LocalDateTime;
+
+  /** Имя гостя. */
+  @example("Анна")
+  guestName: string;
+
+  /** Email гостя. */
+  @example("anna@example.com")
+  guestEmail: string;
+}
+
 /** Стабильный машинный код ошибки; UI ветвится по нему, а не по тексту. */
 enum ErrorCode {
   invalid_body,
+  invalid_start,
   event_type_not_found,
   duplicate_id,
+  slot_conflict,
 }
 
 /** Описание ошибки. */
@@ -152,14 +217,14 @@ model NotFoundResponse {
   @body body: ErrorResponse;
 }
 
-/** Тело запроса не прошло схему: невалидный JSON или нарушены правила полей. */
+/** Тело запроса не прошло схему (невалидный JSON или нарушены правила полей) или `start` вне правил записи. */
 @error
 model BadRequestResponse {
   @statusCode statusCode: 400;
   @body body: ErrorResponse;
 }
 
-/** Запрос конфликтует с текущим состоянием сервера. */
+/** Запрос конфликтует с текущим состоянием сервера: дубль id или занятое время. */
 @error
 model ConflictResponse {
   @statusCode statusCode: 409;
@@ -233,4 +298,25 @@ namespace EventTypes {
     /** Идентификатор (slug) типа встречи. */
     @path id: string,
   ): Slots | NotFoundResponse;
+}
+
+/** Встречи. */
+@tag("bookings")
+@route("/api/bookings")
+namespace Bookings {
+  /** Бронирование слота гостем: схема тела → тип → правила `start` → пересечение с встречами. */
+  @post
+  @returnsDoc("Созданная встреча.")
+  @operationId("createBooking")
+  op create(
+    /** Тип, начало и данные гостя. */
+    @body body: NewBooking,
+  ):
+    | {
+        @statusCode statusCode: 201;
+        @body body: Booking;
+      }
+    | BadRequestResponse
+    | NotFoundResponse
+    | ConflictResponse;
 }

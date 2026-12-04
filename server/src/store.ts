@@ -12,17 +12,27 @@ export const seedEventTypes: EventType[] = [
   { id: "15min", title: "Встреча на 15 минут", durationMinutes: 15 },
 ];
 
+// Встреча: занятый интервал, тип и данные гостя.
+export type Meeting = BusyInterval & {
+  eventType: EventType;
+  guestName: string;
+  guestEmail: string;
+};
+
 // Хранение в памяти процесса: перезапуск сбрасывает данные к стартовым типам.
 // Map сохраняет порядок вставки — это и есть порядок каталога.
 export function createStore(initialEventTypes: EventType[]) {
   const eventTypes = new Map(initialEventTypes.map((type) => [type.id, type]));
-  // Интервалы встреч всех типов; наполняется бронированием.
-  const busy: BusyInterval[] = [];
+  // Встречи всех типов в порядке бронирования.
+  const meetings: Meeting[] = [];
 
   return {
     listEventTypes: () => [...eventTypes.values()],
     findEventType: (id: string) => eventTypes.get(id),
-    busyIntervals: () => busy,
+    busyIntervals: (): BusyInterval[] => meetings,
+    addMeeting: (meeting: Meeting) => {
+      meetings.push(meeting);
+    },
     // false — id занят: типы иммутабельны, существующий не перезаписывается.
     addEventType: (type: EventType) => {
       if (eventTypes.has(type.id)) return false;

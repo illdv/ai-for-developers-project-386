@@ -2,9 +2,14 @@ import { serve } from "@hono/node-server";
 import type { EventType } from "../api.js";
 import { createApp } from "../app.js";
 
+export type TestServer = { baseUrl: string; close: () => Promise<void> };
+
 // Настоящий serve() на ephemeral-порту; часы фиксированы, чтобы правила
 // времени были детерминированы.
-export async function startServer(now: Temporal.ZonedDateTime, eventTypes: EventType[]) {
+export async function startServer(
+  now: Temporal.ZonedDateTime,
+  eventTypes: EventType[],
+): Promise<TestServer> {
   const server = serve({ fetch: createApp({ now: () => now, eventTypes }).fetch, port: 0 });
   await new Promise<void>((resolve) => server.once("listening", resolve));
   const address = server.address();

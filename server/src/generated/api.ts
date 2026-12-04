@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/api/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Бронирование слота гостем: схема тела → тип → правила `start` → пересечение с встречами. */
+        post: operations["createBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/event-types": {
         parameters: {
             query?: never;
@@ -95,6 +112,43 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
+         * @description Встреча — результат успешного бронирования.
+         * @example {
+         *       "eventTypeId": "intro",
+         *       "start": "2026-12-08T10:00",
+         *       "end": "2026-12-08T10:30",
+         *       "guestName": "Анна",
+         *       "guestEmail": "anna@example.com"
+         *     }
+         */
+        Booking: {
+            /**
+             * @description Тип встречи.
+             * @example intro
+             */
+            eventTypeId: components["schemas"]["EventTypeId"];
+            /**
+             * @description Начало встречи.
+             * @example 2026-12-08T10:00
+             */
+            start: components["schemas"]["LocalDateTime"];
+            /**
+             * @description Конец встречи: начало + длительность типа.
+             * @example 2026-12-08T10:30
+             */
+            end: components["schemas"]["LocalDateTime"];
+            /**
+             * @description Имя гостя.
+             * @example Анна
+             */
+            guestName: string;
+            /**
+             * @description Email гостя.
+             * @example anna@example.com
+             */
+            guestEmail: string;
+        };
+        /**
          * @description Окно записи: 14 календарных дней `[завтра, завтра+13]` включительно.
          * @example {
          *       "startDate": "2026-12-08",
@@ -142,7 +196,7 @@ export interface components {
          * @description Стабильный машинный код ошибки; UI ветвится по нему, а не по тексту.
          * @enum {string}
          */
-        ErrorCode: "invalid_body" | "event_type_not_found" | "duplicate_id";
+        ErrorCode: "invalid_body" | "invalid_start" | "event_type_not_found" | "duplicate_id" | "slot_conflict";
         /** @description Описание ошибки. */
         ErrorDetail: {
             /**
@@ -218,8 +272,42 @@ export interface components {
         };
         /** @description Календарная дата `YYYY-MM-DD` в Europe/Moscow. */
         LocalDate: string;
+        /** @description Момент `YYYY-MM-DDTHH:mm` в Europe/Moscow без смещения. */
+        LocalDateTime: string;
         /** @description Время суток `HH:mm` в Europe/Moscow. */
         LocalTime: string;
+        /**
+         * @description Бронирование слота гостем.
+         * @example {
+         *       "eventTypeId": "intro",
+         *       "start": "2026-12-08T10:00",
+         *       "guestName": "Анна",
+         *       "guestEmail": "anna@example.com"
+         *     }
+         */
+        NewBooking: {
+            /**
+             * @description Тип встречи, на который записывается гость.
+             * @example intro
+             */
+            eventTypeId: components["schemas"]["EventTypeId"];
+            /**
+             * @description Начало: `date` и старт `HH:mm` из ответа слотов.
+             * @example 2026-12-08T10:00
+             */
+            start: components["schemas"]["LocalDateTime"];
+            /**
+             * @description Имя гостя, непустое после обрезки пробелов.
+             * @example Анна
+             */
+            guestName: string;
+            /**
+             * Format: email
+             * @description Email гостя; доставляемость не проверяется.
+             * @example anna@example.com
+             */
+            guestEmail: string;
+        };
         /**
          * @description Политика записи: таймзона, рабочие часы, шаг стартов и текущее окно записи.
          * @example {
@@ -322,6 +410,58 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    createBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Тип, начало и данные гостя. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewBooking"];
+            };
+        };
+        responses: {
+            /** @description Созданная встреча. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Booking"];
+                };
+            };
+            /** @description Тело запроса не прошло схему (невалидный JSON или нарушены правила полей) или `start` вне правил записи. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Тип встречи не найден. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Запрос конфликтует с текущим состоянием сервера: дубль id или занятое время. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     listEventTypes: {
         parameters: {
             query?: never;
@@ -365,7 +505,7 @@ export interface operations {
                     "application/json": components["schemas"]["EventType"];
                 };
             };
-            /** @description Тело запроса не прошло схему: невалидный JSON или нарушены правила полей. */
+            /** @description Тело запроса не прошло схему (невалидный JSON или нарушены правила полей) или `start` вне правил записи. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -374,7 +514,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Запрос конфликтует с текущим состоянием сервера. */
+            /** @description Запрос конфликтует с текущим состоянием сервера: дубль id или занятое время. */
             409: {
                 headers: {
                     [name: string]: unknown;

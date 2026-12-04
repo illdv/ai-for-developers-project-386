@@ -1,8 +1,9 @@
+import { Mutex } from "async-mutex";
 import { Hono } from "hono";
-import { errorBody, type EventType } from "./api.js";
+import { errorBody, type Booking, type EventType } from "./api.js";
 import { readJsonBody } from "./body.js";
-import { freeSlots, schedulingPolicy } from "./scheduling.js";
-import { newEventTypeSchema } from "./schemas.js";
+import { checkStart, freeSlots, overlapsBusy, schedulingPolicy } from "./scheduling.js";
+import { newBookingSchema, newEventTypeSchema } from "./schemas.js";
 import { createStore } from "./store.js";
 
 export type AppDeps = {
@@ -14,6 +15,9 @@ export type AppDeps = {
 
 export function createApp(deps: AppDeps) {
   const store = createStore(deps.eventTypes);
+  // Проверка пересечения и запись встречи — одна критическая секция:
+  // из одновременных бронирований одного времени успешно только одно.
+  const bookingLock = new Mutex();
 
   return new Hono()
     .get("/api/health", (c) => c.json({ status: "ok" }))
@@ -45,5 +49,37 @@ export function createApp(deps: AppDeps) {
       return c.json({
         days: freeSlots(deps.now(), eventType.durationMinutes, store.busyIntervals()),
       });
+    })
+    .post("/api/bookings", async (c) => {
+      const body = await readJsonBody(c, newBookingSchema);
+      if (!body.ok) return body.response;
+      const { eventTypeId, guestName, guestEmail } = body.data;
+      const eventType = store.findEventType(eventTypeId);
+      if (!eventType) {
+        return c.json(errorBody("event_type_not_found", "Тип встречи не найден"), 404);
+      }
+      const checked = checkStart(deps.now(), body.data.start, eventType.durationMinutes);
+      if (!checked.ok) return c.json(errorBody("invalid_start", checked.message), 400);
+      const { start, end } = checked.interval;
+      const booked = await bookingLock.runExclusive(() => {
+        if (overlapsBusy(checked.interval, store.busyIntervals())) return false;
+        store.addMeeting({ start, end, eventType, guestName, guestEmail });
+        return true;
+      });
+      if (!booked) {
+        return c.json(errorBody("slot_conflict", "Время только что заняли, выберите другое"), 409);
+      }
+      const booking: Booking = {
+        eventTypeId,
+        start: formatDateTime(start),
+        end: formatDateTime(end),
+        guestName,
+        guestEmail,
+      };
+      return c.json(booking, 201);
     });
+}
+
+function formatDateTime(value: Temporal.PlainDateTime) {
+  return value.toString({ smallestUnit: "minute" });
 }

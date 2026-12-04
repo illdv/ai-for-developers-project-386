@@ -5,6 +5,32 @@ export type ClientOptions = {
 };
 
 /**
+ * Встреча — результат успешного бронирования.
+ */
+export type Booking = {
+    /**
+     * Тип встречи.
+     */
+    eventTypeId: EventTypeId;
+    /**
+     * Начало встречи.
+     */
+    start: LocalDateTime;
+    /**
+     * Конец встречи: начало + длительность типа.
+     */
+    end: LocalDateTime;
+    /**
+     * Имя гостя.
+     */
+    guestName: string;
+    /**
+     * Email гостя.
+     */
+    guestEmail: string;
+};
+
+/**
  * Окно записи: 14 календарных дней `[завтра, завтра+13]` включительно.
  */
 export type BookingWindow = {
@@ -35,7 +61,7 @@ export type DaySlots = {
 /**
  * Стабильный машинный код ошибки; UI ветвится по нему, а не по тексту.
  */
-export type ErrorCode = 'invalid_body' | 'event_type_not_found' | 'duplicate_id';
+export type ErrorCode = 'invalid_body' | 'invalid_start' | 'event_type_not_found' | 'duplicate_id' | 'slot_conflict';
 
 /**
  * Описание ошибки.
@@ -104,9 +130,36 @@ export type Health = {
 export type LocalDate = string;
 
 /**
+ * Момент `YYYY-MM-DDTHH:mm` в Europe/Moscow без смещения.
+ */
+export type LocalDateTime = string;
+
+/**
  * Время суток `HH:mm` в Europe/Moscow.
  */
 export type LocalTime = string;
+
+/**
+ * Бронирование слота гостем.
+ */
+export type NewBooking = {
+    /**
+     * Тип встречи, на который записывается гость.
+     */
+    eventTypeId: EventTypeId;
+    /**
+     * Начало: `date` и старт `HH:mm` из ответа слотов.
+     */
+    start: LocalDateTime;
+    /**
+     * Имя гостя, непустое после обрезки пробелов.
+     */
+    guestName: string;
+    /**
+     * Email гостя; доставляемость не проверяется.
+     */
+    guestEmail: string;
+};
 
 /**
  * Политика записи: таймзона, рабочие часы, шаг стартов и текущее окно записи.
@@ -154,6 +207,42 @@ export type WorkingHours = {
     end: LocalTime;
 };
 
+export type CreateBookingData = {
+    /**
+     * Тип, начало и данные гостя.
+     */
+    body: NewBooking;
+    path?: never;
+    query?: never;
+    url: '/api/bookings';
+};
+
+export type CreateBookingErrors = {
+    /**
+     * Тело запроса не прошло схему (невалидный JSON или нарушены правила полей) или `start` вне правил записи.
+     */
+    400: ErrorResponse;
+    /**
+     * Тип встречи не найден.
+     */
+    404: ErrorResponse;
+    /**
+     * Запрос конфликтует с текущим состоянием сервера: дубль id или занятое время.
+     */
+    409: ErrorResponse;
+};
+
+export type CreateBookingError = CreateBookingErrors[keyof CreateBookingErrors];
+
+export type CreateBookingResponses = {
+    /**
+     * Созданная встреча.
+     */
+    201: Booking;
+};
+
+export type CreateBookingResponse = CreateBookingResponses[keyof CreateBookingResponses];
+
 export type ListEventTypesData = {
     body?: never;
     path?: never;
@@ -182,11 +271,11 @@ export type CreateEventTypeData = {
 
 export type CreateEventTypeErrors = {
     /**
-     * Тело запроса не прошло схему: невалидный JSON или нарушены правила полей.
+     * Тело запроса не прошло схему (невалидный JSON или нарушены правила полей) или `start` вне правил записи.
      */
     400: ErrorResponse;
     /**
-     * Запрос конфликтует с текущим состоянием сервера.
+     * Запрос конфликтует с текущим состоянием сервера: дубль id или занятое время.
      */
     409: ErrorResponse;
 };

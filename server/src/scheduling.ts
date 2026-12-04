@@ -43,14 +43,61 @@ function daySlots(date: Temporal.PlainDate, durationMinutes: number, busy: BusyI
     start = start.add({ minutes: slotStepMinutes })
   ) {
     const end = start.add({ minutes: durationMinutes });
-    const overlaps = busy.some(
-      (interval) =>
-        Temporal.PlainDateTime.compare(start, interval.end) < 0 &&
-        Temporal.PlainDateTime.compare(end, interval.start) > 0,
-    );
-    if (!overlaps) slots.push(formatTime(start.toPlainTime()));
+    if (!overlapsBusy({ start, end }, busy)) slots.push(formatTime(start.toPlainTime()));
   }
   return slots;
+}
+
+type StartCheck = { ok: true; interval: BusyInterval } | { ok: false; message: string };
+
+// Пять статичных проверок начала встречи по порядку: формат → сетка → рабочие
+// часы с учётом длительности → рабочий день → окно записи.
+export function checkStart(
+  now: Temporal.ZonedDateTime,
+  start: string,
+  durationMinutes: number,
+): StartCheck {
+  const parsed = parseLocalDateTime(start);
+  if (!parsed) return { ok: false, message: "Время начала — в формате ГГГГ-ММ-ДДTЧЧ:ММ" };
+  const end = parsed.add({ minutes: durationMinutes });
+  const date = parsed.toPlainDate();
+  const fromWorkStart = parsed.toPlainTime().since(workStart).total("minutes");
+  if (fromWorkStart % slotStepMinutes !== 0) {
+    return { ok: false, message: "Время начала — с шагом 30 минут от 10:00" };
+  }
+  if (fromWorkStart < 0 || Temporal.PlainDateTime.compare(end, date.toPlainDateTime(workEnd)) > 0) {
+    return { ok: false, message: "Встреча должна целиком уместиться в рабочие часы 10:00–19:00" };
+  }
+  if (date.dayOfWeek >= saturday) {
+    return { ok: false, message: "Запись — только на рабочие дни, пн–пт" };
+  }
+  const days = windowDates(now);
+  if (
+    Temporal.PlainDate.compare(date, days[0]) < 0 ||
+    Temporal.PlainDate.compare(date, days.at(-1)!) > 0
+  ) {
+    return { ok: false, message: "Запись — только на 14 дней начиная с завтрашнего" };
+  }
+  return { ok: true, interval: { start: parsed, end } };
+}
+
+// Только `YYYY-MM-DDTHH:mm`: без секунд и смещения, с существующей датой.
+function parseLocalDateTime(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return undefined;
+  try {
+    return Temporal.PlainDateTime.from(value);
+  } catch {
+    return undefined;
+  }
+}
+
+// Строгое пересечение: подряд идущая встреча (start = чужой end) не пересекается.
+export function overlapsBusy(candidate: BusyInterval, busy: BusyInterval[]) {
+  return busy.some(
+    (interval) =>
+      Temporal.PlainDateTime.compare(candidate.start, interval.end) < 0 &&
+      Temporal.PlainDateTime.compare(candidate.end, interval.start) > 0,
+  );
 }
 
 function windowDates(now: Temporal.ZonedDateTime) {
