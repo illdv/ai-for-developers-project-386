@@ -115,6 +115,24 @@ export type EventType = {
 export type EventTypeId = string;
 
 /**
+ * Снимок типа в элементе списка встреч: типы иммутабельны, join на клиенте не нужен.
+ */
+export type EventTypeSnapshot = {
+    /**
+     * Slug, заданный владельцем; стабильная часть URL страницы записи.
+     */
+    id: EventTypeId;
+    /**
+     * Название, непустое после обрезки пробелов.
+     */
+    title: string;
+    /**
+     * Длительность встречи в минутах.
+     */
+    durationMinutes: number;
+};
+
+/**
  * Состояние сервера.
  */
 export type Health = {
@@ -138,6 +156,32 @@ export type LocalDateTime = string;
  * Время суток `HH:mm` в Europe/Moscow.
  */
 export type LocalTime = string;
+
+/**
+ * Предстоящая встреча в списке владельца.
+ */
+export type Meeting = {
+    /**
+     * Снимок типа встречи.
+     */
+    eventType: EventTypeSnapshot;
+    /**
+     * Начало встречи.
+     */
+    start: LocalDateTime;
+    /**
+     * Конец встречи.
+     */
+    end: LocalDateTime;
+    /**
+     * Имя гостя.
+     */
+    guestName: string;
+    /**
+     * Email гостя.
+     */
+    guestEmail: string;
+};
 
 /**
  * Бронирование слота гостем.
@@ -206,6 +250,22 @@ export type WorkingHours = {
      */
     end: LocalTime;
 };
+
+export type ListBookingsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/bookings';
+};
+
+export type ListBookingsResponses = {
+    /**
+     * Встречи, которые ещё не закончились, по возрастанию начала.
+     */
+    200: Array<Meeting>;
+};
+
+export type ListBookingsResponse = ListBookingsResponses[keyof ListBookingsResponses];
 
 export type CreateBookingData = {
     /**

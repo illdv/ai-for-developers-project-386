@@ -6,7 +6,6 @@ import {
   Group,
   NumberInput,
   Stack,
-  Text,
   Textarea,
   TextInput,
   Title,
@@ -15,6 +14,7 @@ import { useState, type FormEvent } from "react";
 
 import { createEventType } from "../client";
 import { validateEventTypeForm, type EventTypeForm } from "../owner/eventTypeForm";
+import { UpcomingMeetings } from "../owner/UpcomingMeetings";
 
 const emptyForm: EventTypeForm = { id: "", title: "", description: "", durationMinutes: 30 };
 
@@ -112,13 +112,7 @@ export function OwnerPage() {
           </Stack>
         </Box>
 
-        <Stack w="100%">
-          <Title order={2}>Предстоящие встречи</Title>
-          <Box p="xl" ta="center" c="dimmed" style={{ border: "1px dashed currentColor" }}>
-            <Text>Предстоящих встреч нет</Text>
-            <Text>Когда гость забронирует слот, встреча появится здесь.</Text>
-          </Box>
-        </Stack>
+        <UpcomingMeetings />
       </Group>
     </Container>
   );
