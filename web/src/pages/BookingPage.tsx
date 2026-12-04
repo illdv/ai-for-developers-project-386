@@ -1,44 +1,76 @@
-import { Anchor, Box, Container, Group, Text, Title } from "@mantine/core";
+import { Alert, Anchor, Badge, Box, Container, Group, Loader, Text, Title } from "@mantine/core";
+import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 
-import { eventTypes } from "../data/eventTypes";
+import { getEventType, type EventType } from "../client";
 import { formatDuration } from "../format";
 
-// Заглушка страницы записи: шапка типа настоящая, календарь и форма
-// бронирования появятся на следующем этапе (см. README.md, сценарий).
+type State =
+  | { status: "loading" }
+  | { status: "not-found" }
+  | { status: "error" }
+  | { status: "ok"; eventType: EventType };
+
+// Страница записи: шапка типа из API, календарь и форма бронирования
+// появятся следующими срезами спеки.
 export function BookingPage() {
-  const { id } = useParams();
-  const eventType = eventTypes.find((type) => String(type.id) === id);
+  const { id = "" } = useParams();
+  // Результат помнит, для какого id загружен: при смене маршрута
+  // показываем загрузку, пока не придёт ответ для нового id.
+  const [loaded, setLoaded] = useState<{ id: string; state: State }>();
+  const state: State = loaded?.id === id ? loaded.state : { status: "loading" };
+
+  useEffect(() => {
+    const controller = new AbortController();
+    getEventType({ path: { id }, signal: controller.signal }).then(
+      ({ data, error }) => {
+        if (data) setLoaded({ id, state: { status: "ok", eventType: data } });
+        else if (error?.error.code === "event_type_not_found")
+          setLoaded({ id, state: { status: "not-found" } });
+        else setLoaded({ id, state: { status: "error" } });
+      },
+      () => {
+        if (!controller.signal.aborted) setLoaded({ id, state: { status: "error" } });
+      },
+    );
+    return () => controller.abort();
+  }, [id]);
 
   return (
     <Container size="sm" py="xl">
       <Anchor component={Link} to="/">
         ← Каталог
       </Anchor>
-      {eventType ? (
+      {state.status === "loading" ? <Loader mt="md" /> : null}
+      {state.status === "error" ? (
+        <Alert color="red" mt="md">
+          Не удалось загрузить тип встречи, обновите страницу
+        </Alert>
+      ) : null}
+      {state.status === "not-found" ? (
+        <Title order={1} mt="md">
+          Тип встречи не найден
+        </Title>
+      ) : null}
+      {state.status === "ok" ? (
         <>
           <Title order={1} mt="md">
-            {eventType.title}
+            {state.eventType.title}
           </Title>
           <Group gap="sm" mt="xs">
-            <Text c="dimmed">{formatDuration(eventType.durationMinutes)}</Text>
-            <Text c="dimmed">·</Text>
-            <Text c="dimmed">Europe/Moscow</Text>
+            <Text c="dimmed">{formatDuration(state.eventType.durationMinutes)}</Text>
+            <Badge variant="light">Europe/Moscow · МСК</Badge>
           </Group>
-          {eventType.description ? (
+          {state.eventType.description ? (
             <Text c="dimmed" mt="sm">
-              {eventType.description}
+              {state.eventType.description}
             </Text>
           ) : null}
           <Box mt="xl" p="xl" ta="center" c="dimmed" style={{ border: "1px dashed currentColor" }}>
             <Text>Календарь и форма записи появятся на следующем этапе</Text>
           </Box>
         </>
-      ) : (
-        <Title order={1} mt="md">
-          Тип встречи не найден
-        </Title>
-      )}
+      ) : null}
     </Container>
   );
 }
