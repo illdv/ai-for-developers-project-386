@@ -19,5 +19,11 @@ export function createStore() {
   return {
     listEventTypes: () => [...eventTypes.values()],
     findEventType: (id: string) => eventTypes.get(id),
+    // false — id занят: типы иммутабельны, существующий не перезаписывается.
+    addEventType: (type: EventType) => {
+      if (eventTypes.has(type.id)) return false;
+      eventTypes.set(type.id, type);
+      return true;
+    },
   };
 }

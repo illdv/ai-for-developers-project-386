@@ -7,7 +7,7 @@ export type ClientOptions = {
 /**
  * Стабильный машинный код ошибки; UI ветвится по нему, а не по тексту.
  */
-export type ErrorCode = 'event_type_not_found';
+export type ErrorCode = 'invalid_body' | 'event_type_not_found' | 'duplicate_id';
 
 /**
  * Описание ошибки.
@@ -85,6 +85,38 @@ export type ListEventTypesResponses = {
 };
 
 export type ListEventTypesResponse = ListEventTypesResponses[keyof ListEventTypesResponses];
+
+export type CreateEventTypeData = {
+    /**
+     * Новый тип встречи; `id` не должен совпадать с существующим.
+     */
+    body: EventType;
+    path?: never;
+    query?: never;
+    url: '/api/event-types';
+};
+
+export type CreateEventTypeErrors = {
+    /**
+     * Тело запроса не прошло схему: невалидный JSON или нарушены правила полей.
+     */
+    400: ErrorResponse;
+    /**
+     * Запрос конфликтует с текущим состоянием сервера.
+     */
+    409: ErrorResponse;
+};
+
+export type CreateEventTypeError = CreateEventTypeErrors[keyof CreateEventTypeErrors];
+
+export type CreateEventTypeResponses = {
+    /**
+     * Созданный тип встречи.
+     */
+    201: EventType;
+};
+
+export type CreateEventTypeResponse = CreateEventTypeResponses[keyof CreateEventTypeResponses];
 
 export type GetEventTypeData = {
     body?: never;

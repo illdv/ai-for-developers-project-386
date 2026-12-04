@@ -44,7 +44,9 @@ model EventType {
 
 /** Стабильный машинный код ошибки; UI ветвится по нему, а не по тексту. */
 enum ErrorCode {
+  invalid_body,
   event_type_not_found,
+  duplicate_id,
 }
 
 /** Описание ошибки. */
@@ -73,6 +75,20 @@ model NotFoundResponse {
   @body body: ErrorResponse;
 }
 
+/** Тело запроса не прошло схему: невалидный JSON или нарушены правила полей. */
+@error
+model BadRequestResponse {
+  @statusCode statusCode: 400;
+  @body body: ErrorResponse;
+}
+
+/** Запрос конфликтует с текущим состоянием сервера. */
+@error
+model ConflictResponse {
+  @statusCode statusCode: 409;
+  @body body: ErrorResponse;
+}
+
 /** Состояние сервера. */
 @example(#{ status: "ok" })
 model Health {
@@ -98,6 +114,21 @@ namespace EventTypes {
   @returnsDoc("Все типы встреч, сначала стартовые, новые в конце.")
   @operationId("listEventTypes")
   op list(): EventType[];
+
+  /** Создание типа встречи владельцем; тип сразу появляется в конце каталога. */
+  @post
+  @returnsDoc("Созданный тип встречи.")
+  @operationId("createEventType")
+  op create(
+    /** Новый тип встречи; `id` не должен совпадать с существующим. */
+    @body body: EventType,
+  ):
+    | {
+        @statusCode statusCode: 201;
+        @body body: EventType;
+      }
+    | BadRequestResponse
+    | ConflictResponse;
 
   /** Тип встречи по идентификатору. */
   @get
