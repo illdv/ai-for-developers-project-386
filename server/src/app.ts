@@ -1,6 +1,6 @@
 import { Mutex } from "async-mutex";
 import { Hono } from "hono";
-import { errorBody, type Booking, type EventType } from "./api.js";
+import { errorBody, type Booking, type EventType, type Meeting } from "./api.js";
 import { readJsonBody } from "./body.js";
 import { checkStart, freeSlots, overlapsBusy, schedulingPolicy } from "./scheduling.js";
 import { newBookingSchema, newEventTypeSchema } from "./schemas.js";
@@ -77,6 +77,27 @@ export function createApp(deps: AppDeps) {
         guestEmail,
       };
       return c.json(booking, 201);
+    })
+    .get("/api/bookings", (c) => {
+      // Предстоящие — ещё не закончившиеся: идущая встреча видна до конца,
+      // окно записи список не обрезает.
+      const now = deps.now().toPlainDateTime();
+      const upcoming = store
+        .listMeetings()
+        .filter((meeting) => Temporal.PlainDateTime.compare(meeting.end, now) > 0)
+        .sort((a, b) => Temporal.PlainDateTime.compare(a.start, b.start))
+        .map(({ eventType, start, end, guestName, guestEmail }): Meeting => ({
+          eventType: {
+            id: eventType.id,
+            title: eventType.title,
+            durationMinutes: eventType.durationMinutes,
+          },
+          start: formatDateTime(start),
+          end: formatDateTime(end),
+          guestName,
+          guestEmail,
+        }));
+      return c.json(upcoming);
     });
 }
 

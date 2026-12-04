@@ -4,13 +4,13 @@ import { createApp } from "../app.js";
 
 export type TestServer = { baseUrl: string; close: () => Promise<void> };
 
-// Настоящий serve() на ephemeral-порту; часы фиксированы, чтобы правила
+// Настоящий serve() на ephemeral-порту; часы задаёт тест, чтобы правила
 // времени были детерминированы.
 export async function startServer(
-  now: Temporal.ZonedDateTime,
+  now: () => Temporal.ZonedDateTime,
   eventTypes: EventType[],
 ): Promise<TestServer> {
-  const server = serve({ fetch: createApp({ now: () => now, eventTypes }).fetch, port: 0 });
+  const server = serve({ fetch: createApp({ now, eventTypes }).fetch, port: 0 });
   await new Promise<void>((resolve) => server.once("listening", resolve));
   const address = server.address();
   if (address === null || typeof address === "string") {

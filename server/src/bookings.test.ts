@@ -19,10 +19,10 @@ describe("бронирование слота", () => {
   let server: TestServer;
 
   beforeAll(async () => {
-    server = await startServer(now, [
-      ...seedEventTypes,
-      { id: "60min", title: "Встреча на 60 минут", durationMinutes: 60 },
-    ]);
+    server = await startServer(
+      () => now,
+      [...seedEventTypes, { id: "60min", title: "Встреча на 60 минут", durationMinutes: 60 }],
+    );
   });
 
   afterAll(() => server.close());
@@ -114,7 +114,7 @@ describe("запрет частичного пересечения разных 
   let server: TestServer;
 
   beforeAll(async () => {
-    server = await startServer(now, seedEventTypes);
+    server = await startServer(() => now, seedEventTypes);
     const created = await fetch(`${server.baseUrl}/api/event-types`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -188,7 +188,7 @@ describe("гонка за одно время", () => {
   let server: TestServer;
 
   beforeAll(async () => {
-    server = await startServer(now, seedEventTypes);
+    server = await startServer(() => now, seedEventTypes);
   });
 
   afterAll(() => server.close());

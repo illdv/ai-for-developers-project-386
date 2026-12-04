@@ -7,7 +7,7 @@ const now = Temporal.ZonedDateTime.from("2026-12-07T09:00[Europe/Moscow]");
 let server: Awaited<ReturnType<typeof startServer>>;
 
 beforeAll(async () => {
-  server = await startServer(now, seedEventTypes);
+  server = await startServer(() => now, seedEventTypes);
 });
 
 afterAll(() => server.close());
@@ -62,7 +62,7 @@ describe("создание типа встречи", () => {
   let owner: Awaited<ReturnType<typeof startServer>>;
 
   beforeAll(async () => {
-    owner = await startServer(now, seedEventTypes);
+    owner = await startServer(() => now, seedEventTypes);
   });
 
   afterAll(() => owner.close());

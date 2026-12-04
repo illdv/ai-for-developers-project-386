@@ -4,6 +4,7 @@ export type EventType = components["schemas"]["EventType"];
 export type SchedulingPolicy = components["schemas"]["SchedulingPolicy"];
 export type DaySlots = components["schemas"]["DaySlots"];
 export type Booking = components["schemas"]["Booking"];
+export type Meeting = components["schemas"]["Meeting"];
 type ErrorCode = components["schemas"]["ErrorCode"];
 type ErrorResponse = components["schemas"]["ErrorResponse"];
 

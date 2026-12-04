@@ -8,11 +8,14 @@ const now = Temporal.ZonedDateTime.from("2026-12-07T09:00[Europe/Moscow]");
 let server: Awaited<ReturnType<typeof startServer>>;
 
 beforeAll(async () => {
-  server = await startServer(now, [
-    ...seedEventTypes,
-    { id: "45min", title: "Встреча на 45 минут", durationMinutes: 45 },
-    { id: "full-day", title: "Встреча на весь день", durationMinutes: 540 },
-  ]);
+  server = await startServer(
+    () => now,
+    [
+      ...seedEventTypes,
+      { id: "45min", title: "Встреча на 45 минут", durationMinutes: 45 },
+      { id: "full-day", title: "Встреча на весь день", durationMinutes: 540 },
+    ],
+  );
 });
 
 afterAll(() => server.close());
@@ -64,7 +67,7 @@ describe("слоты типа встречи", () => {
   it("окно переходит через месяц и год", async () => {
     // Пятница 2026-12-25 23:30 по Москве: завтра — 2026-12-26.
     const late = await startServer(
-      Temporal.ZonedDateTime.from("2026-12-25T23:30[Europe/Moscow]"),
+      () => Temporal.ZonedDateTime.from("2026-12-25T23:30[Europe/Moscow]"),
       seedEventTypes,
     );
     try {

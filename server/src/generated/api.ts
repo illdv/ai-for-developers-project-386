@@ -11,7 +11,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** @description Предстоящие встречи всех типов: `end > now` по часам сервера, окном записи не обрезаются. */
+        get: operations["listBookings"];
         put?: never;
         /** @description Бронирование слота гостем: схема тела → тип → правила `start` → пересечение с встречами. */
         post: operations["createBooking"];
@@ -257,6 +258,28 @@ export interface components {
         /** @description Идентификатор типа встречи: slug из `a-z`, `0-9`, `-`, до 64 символов. */
         EventTypeId: string;
         /**
+         * @description Снимок типа в элементе списка встреч: типы иммутабельны, join на клиенте не нужен.
+         * @example {
+         *       "id": "intro",
+         *       "title": "Вступительный звонок",
+         *       "durationMinutes": 30
+         *     }
+         */
+        EventTypeSnapshot: {
+            /**
+             * @description Slug, заданный владельцем; стабильная часть URL страницы записи.
+             * @example intro
+             */
+            id: components["schemas"]["EventTypeId"];
+            /** @description Название, непустое после обрезки пробелов. */
+            title: string;
+            /**
+             * Format: int32
+             * @description Длительность встречи в минутах.
+             */
+            durationMinutes: number;
+        };
+        /**
          * @description Состояние сервера.
          * @example {
          *       "status": "ok"
@@ -276,6 +299,51 @@ export interface components {
         LocalDateTime: string;
         /** @description Время суток `HH:mm` в Europe/Moscow. */
         LocalTime: string;
+        /**
+         * @description Предстоящая встреча в списке владельца.
+         * @example {
+         *       "eventType": {
+         *         "id": "intro",
+         *         "title": "Вступительный звонок",
+         *         "durationMinutes": 30
+         *       },
+         *       "start": "2026-12-08T10:00",
+         *       "end": "2026-12-08T10:30",
+         *       "guestName": "Анна",
+         *       "guestEmail": "anna@example.com"
+         *     }
+         */
+        Meeting: {
+            /**
+             * @description Снимок типа встречи.
+             * @example {
+             *       "id": "intro",
+             *       "title": "Вступительный звонок",
+             *       "durationMinutes": 30
+             *     }
+             */
+            eventType: components["schemas"]["EventTypeSnapshot"];
+            /**
+             * @description Начало встречи.
+             * @example 2026-12-08T10:00
+             */
+            start: components["schemas"]["LocalDateTime"];
+            /**
+             * @description Конец встречи.
+             * @example 2026-12-08T10:30
+             */
+            end: components["schemas"]["LocalDateTime"];
+            /**
+             * @description Имя гостя.
+             * @example Анна
+             */
+            guestName: string;
+            /**
+             * @description Email гостя.
+             * @example anna@example.com
+             */
+            guestEmail: string;
+        };
         /**
          * @description Бронирование слота гостем.
          * @example {
@@ -410,6 +478,26 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    listBookings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Встречи, которые ещё не закончились, по возрастанию начала. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Meeting"][];
+                };
+            };
+        };
+    };
     createBooking: {
         parameters: {
             query?: never;

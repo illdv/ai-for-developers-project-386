@@ -10,6 +10,21 @@ tags:
   - name: bookings
 paths:
   /api/bookings:
+    get:
+      operationId: listBookings
+      description: 'Предстоящие встречи всех типов: `end > now` по часам сервера, окном записи не обрезаются.'
+      parameters: []
+      responses:
+        '200':
+          description: Встречи, которые ещё не закончились, по возрастанию начала.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Meeting'
+      tags:
+        - bookings
     post:
       operationId: createBooking
       description: 'Бронирование слота гостем: схема тела → тип → правила `start` → пересечение с встречами.'
@@ -343,6 +358,34 @@ components:
       type: string
       pattern: ^[a-z0-9-]{1,64}$
       description: 'Идентификатор типа встречи: slug из `a-z`, `0-9`, `-`, до 64 символов.'
+    EventTypeSnapshot:
+      type: object
+      required:
+        - id
+        - title
+        - durationMinutes
+      properties:
+        id:
+          $ref: '#/components/schemas/EventTypeId'
+          description: Slug, заданный владельцем; стабильная часть URL страницы записи.
+          examples:
+            - intro
+        title:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Название, непустое после обрезки пробелов.
+        durationMinutes:
+          type: integer
+          format: int32
+          minimum: 15
+          maximum: 540
+          description: Длительность встречи в минутах.
+      description: 'Снимок типа в элементе списка встреч: типы иммутабельны, join на клиенте не нужен.'
+      examples:
+        - id: intro
+          title: Вступительный звонок
+          durationMinutes: 30
     Health:
       type: object
       required:
@@ -370,6 +413,52 @@ components:
       type: string
       pattern: ^\d{2}:\d{2}$
       description: Время суток `HH:mm` в Europe/Moscow.
+    Meeting:
+      type: object
+      required:
+        - eventType
+        - start
+        - end
+        - guestName
+        - guestEmail
+      properties:
+        eventType:
+          $ref: '#/components/schemas/EventTypeSnapshot'
+          description: Снимок типа встречи.
+          examples:
+            - id: intro
+              title: Вступительный звонок
+              durationMinutes: 30
+        start:
+          $ref: '#/components/schemas/LocalDateTime'
+          description: Начало встречи.
+          examples:
+            - 2026-12-08T10:00
+        end:
+          $ref: '#/components/schemas/LocalDateTime'
+          description: Конец встречи.
+          examples:
+            - 2026-12-08T10:30
+        guestName:
+          type: string
+          description: Имя гостя.
+          examples:
+            - Анна
+        guestEmail:
+          type: string
+          description: Email гостя.
+          examples:
+            - anna@example.com
+      description: Предстоящая встреча в списке владельца.
+      examples:
+        - eventType:
+            id: intro
+            title: Вступительный звонок
+            durationMinutes: 30
+          start: 2026-12-08T10:00
+          end: 2026-12-08T10:30
+          guestName: Анна
+          guestEmail: anna@example.com
     NewBooking:
       type: object
       required:

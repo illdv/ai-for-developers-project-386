@@ -182,6 +182,40 @@ model Booking {
   guestEmail: string;
 }
 
+/** Снимок типа в элементе списка встреч: типы иммутабельны, join на клиенте не нужен. */
+@example(#{ id: "intro", title: "Вступительный звонок", durationMinutes: 30 })
+model EventTypeSnapshot is PickProperties<EventType, "id" | "title" | "durationMinutes">;
+
+/** Предстоящая встреча в списке владельца. */
+@example(#{
+  eventType: #{ id: "intro", title: "Вступительный звонок", durationMinutes: 30 },
+  start: "2026-12-08T10:00",
+  end: "2026-12-08T10:30",
+  guestName: "Анна",
+  guestEmail: "anna@example.com",
+})
+model Meeting {
+  /** Снимок типа встречи. */
+  @example(#{ id: "intro", title: "Вступительный звонок", durationMinutes: 30 })
+  eventType: EventTypeSnapshot;
+
+  /** Начало встречи. */
+  @example("2026-12-08T10:00")
+  start: LocalDateTime;
+
+  /** Конец встречи. */
+  @example("2026-12-08T10:30")
+  end: LocalDateTime;
+
+  /** Имя гостя. */
+  @example("Анна")
+  guestName: string;
+
+  /** Email гостя. */
+  @example("anna@example.com")
+  guestEmail: string;
+}
+
 /** Стабильный машинный код ошибки; UI ветвится по нему, а не по тексту. */
 enum ErrorCode {
   invalid_body,
@@ -304,6 +338,12 @@ namespace EventTypes {
 @tag("bookings")
 @route("/api/bookings")
 namespace Bookings {
+  /** Предстоящие встречи всех типов: `end > now` по часам сервера, окном записи не обрезаются. */
+  @get
+  @returnsDoc("Встречи, которые ещё не закончились, по возрастанию начала.")
+  @operationId("listBookings")
+  op list(): Meeting[];
+
   /** Бронирование слота гостем: схема тела → тип → правила `start` → пересечение с встречами. */
   @post
   @returnsDoc("Созданная встреча.")

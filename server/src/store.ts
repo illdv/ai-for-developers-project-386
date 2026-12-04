@@ -13,7 +13,7 @@ export const seedEventTypes: EventType[] = [
 ];
 
 // Встреча: занятый интервал, тип и данные гостя.
-export type Meeting = BusyInterval & {
+export type StoredMeeting = BusyInterval & {
   eventType: EventType;
   guestName: string;
   guestEmail: string;
@@ -24,13 +24,14 @@ export type Meeting = BusyInterval & {
 export function createStore(initialEventTypes: EventType[]) {
   const eventTypes = new Map(initialEventTypes.map((type) => [type.id, type]));
   // Встречи всех типов в порядке бронирования.
-  const meetings: Meeting[] = [];
+  const meetings: StoredMeeting[] = [];
 
   return {
     listEventTypes: () => [...eventTypes.values()],
     findEventType: (id: string) => eventTypes.get(id),
+    listMeetings: (): readonly StoredMeeting[] => meetings,
     busyIntervals: (): BusyInterval[] => meetings,
-    addMeeting: (meeting: Meeting) => {
+    addMeeting: (meeting: StoredMeeting) => {
       meetings.push(meeting);
     },
     // false — id занят: типы иммутабельны, существующий не перезаписывается.
