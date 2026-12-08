@@ -47,6 +47,9 @@ hooks {
   ["commit-msg"] {
     steps {
       ["conventional-commit"] = Builtins.check_conventional_commit
+      ["ticket-ref"] {
+        check = "scripts/check-ticket-ref.sh {{commit_msg_file}}"
+      }
     }
   }
   ["pre-push"] {
