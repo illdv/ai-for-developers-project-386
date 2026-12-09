@@ -132,7 +132,7 @@ curl -s localhost:3000/api/bookings                  # 200, [{ eventType: { id, 
    read -s 'k?Render API key: ' && printf 'RENDER_API_KEY=%s\n' "$k" > .env && unset k
    ```
 
-3. Запускайте агента с этой переменной в окружении: `set -a; . ./.env; set +a; omp`. Сервер `render` подхватится из `.omp/mcp.json`; проверка — `/mcp list`.
+3. Запустите агента в корне репозитория — `omp` (или omp из Orca на этом рабочем каталоге): omp сам читает `.env` проекта, экспортировать ключ не нужно. Сервер `render` подхватится из `.omp/mcp.json`; проверка — `/mcp list`. Без ключа вызовы отвечают `unauthorized`.
 
 Другие агенты: тот же URL и заголовок `Authorization: Bearer <ключ из RENDER_API_KEY>` в их проектном конфиге MCP.
 
