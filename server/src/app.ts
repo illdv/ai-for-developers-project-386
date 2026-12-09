@@ -1,3 +1,4 @@
+import { serveStatic } from "@hono/node-server/serve-static";
 import { Mutex } from "async-mutex";
 import { Hono, type Context } from "hono";
 import { errorBody, type Booking, type EventType, type Meeting } from "./api.js";
@@ -11,6 +12,8 @@ export type AppDeps = {
   now: () => Temporal.ZonedDateTime;
   // Стартовые типы встреч: прод — seed, тесты — seed и нужные им типы.
   eventTypes: EventType[];
+  // Каталог собранного web: прод отдаёт его на том же origin, dev/тесты API — без него.
+  webDir?: string;
 };
 
 export function createApp(deps: AppDeps) {
@@ -19,7 +22,7 @@ export function createApp(deps: AppDeps) {
   // из одновременных бронирований одного времени успешно только одно.
   const bookingLock = new Mutex();
 
-  return new Hono()
+  const app = new Hono()
     .get("/api/health", (c) => c.json({ status: "ok" }))
     .get("/api/scheduling-policy", (c) => c.json(schedulingPolicy(deps.now())))
     .get("/api/event-types", (c) => c.json(store.listEventTypes()))
@@ -93,6 +96,17 @@ export function createApp(deps: AppDeps) {
         }));
       return c.json(upcoming);
     });
+
+  if (deps.webDir) {
+    // Собранный SPA: файлы как есть, остальные не-API пути — index.html (маршрут
+    // решает react-router). /api/* сюда не доходит, неизвестный API — 404 Hono.
+    const root = deps.webDir;
+    const index = serveStatic({ root, path: "index.html" });
+    app
+      .get("*", serveStatic({ root }))
+      .get("*", (c, next) => (c.req.path.startsWith("/api/") ? next() : index(c, next)));
+  }
+  return app;
 }
 
 function eventTypeNotFound(c: Context) {

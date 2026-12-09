@@ -9,8 +9,9 @@ export type TestServer = { baseUrl: string; close: () => Promise<void> };
 export async function startServer(
   now: () => Temporal.ZonedDateTime,
   eventTypes: EventType[],
+  webDir?: string,
 ): Promise<TestServer> {
-  const server = serve({ fetch: createApp({ now, eventTypes }).fetch, port: 0 });
+  const server = serve({ fetch: createApp({ now, eventTypes, webDir }).fetch, port: 0 });
   await new Promise<void>((resolve) => server.once("listening", resolve));
   const address = server.address();
   if (address === null || typeof address === "string") {
