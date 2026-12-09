@@ -45,7 +45,7 @@ describe("собранный web на одном origin с API", () => {
     expect(await res.text()).toBe("console.log(1);");
   });
 
-  it("неизвестный /api/* — 404, а не index.html", async () => {
+  it("неизвестный /api/* — 404 Hono, а не index.html", async () => {
     const res = await fetch(`${server.baseUrl}/api/nope`);
     expect(res.status).toBe(404);
     expect(await res.text()).not.toBe(indexHtml);

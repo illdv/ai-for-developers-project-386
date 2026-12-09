@@ -18,7 +18,7 @@
 
 ## Устройство
 
-- Монорепо npm workspaces: `contract/` — TypeSpec-контракт и генераторы, `server/` — Hono API (entry `src/index.ts`, фабрика `createApp({ now, eventTypes })` в `src/app.ts`), `web/` — Vite + React + Mantine, API только через SDK `web/src/client`.
+- Монорепо npm workspaces: `contract/` — TypeSpec-контракт и генераторы, `server/` — Hono API (entry `src/index.ts`, фабрика `createApp({ now, eventTypes, webDir? })` в `src/app.ts`; `webDir` — собранный web для прода/Docker), `web/` — Vite + React + Mantine, API только через SDK `web/src/client`.
 - Референс продукта — `cal.com/kirill-demo-386` (аналог Cal.com; по ссылке видна только гостевая сторона, экраны владельца — в README.md «Что берём из референса Cal.com»). План и статус шагов — `docs/plan.md`.
 - Требования шагов курса и автопроверки `hexlet-check` (Dockerfile в корне, `GET /` → 200 на `PORT=8080`): сверяй результат шага по текстам из образа проверки — где они и как достать, в `docs/agents/course.md`.
 - Git-хуки — hk (`hk.pkl`): pre-commit форматирует staged-файлы, commit-msg проверяет формат сообщения, pre-push гоняет полные проверки.

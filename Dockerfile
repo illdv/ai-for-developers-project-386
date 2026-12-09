@@ -1,6 +1,7 @@
 # Один образ: сервер отдаёт API и собранный web на одном origin, порт — из PORT.
 # Без внешних зависимостей: данные в памяти процесса.
 
+# Версия Node — та же, что в mise.toml.
 FROM node:26.13.0-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
