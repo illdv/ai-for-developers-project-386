@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.1.0](https://github.com/illdv/ai-for-developers-project-386/compare/v1.0.0...v1.1.0) (2026-12-11)
+
+
+### Features
+
+* **server:** serve built web on the API origin ([#24](https://github.com/illdv/ai-for-developers-project-386/issues/24)) ([f8748f9](https://github.com/illdv/ai-for-developers-project-386/commit/f8748f9c24093ae81e8f5ff2ea2ac81438f94321))
+
+
+### Bug Fixes
+
+* **web:** headings readable on light background in dark OS theme ([#29](https://github.com/illdv/ai-for-developers-project-386/issues/29)) ([6d9775f](https://github.com/illdv/ai-for-developers-project-386/commit/6d9775fbbfc399eaab6a002275afd8da968389a9))
+* **web:** owner meetings below the form on phones, table scrolls in place ([#29](https://github.com/illdv/ai-for-developers-project-386/issues/29)) ([7e4e910](https://github.com/illdv/ai-for-developers-project-386/commit/7e4e9102fb0feaa61494d31271edf5020385af97))
+* **web:** заголовки на светлом фоне, список встреч под формой на телефоне ([#29](https://github.com/illdv/ai-for-developers-project-386/issues/29)) ([4c77c84](https://github.com/illdv/ai-for-developers-project-386/commit/4c77c848baebc33c20f259476f47379976e2a07a))
+
 ## 1.0.0 (2026-12-04)
 
 
