@@ -41,6 +41,14 @@
   box-sizing: border-box;
 }
 
+/* Страницы в flex-колонке #root — ровно ширины #root: широкое содержимое
+   (таблица) прокручивается внутри себя, а не раздвигает страницу. */
+#root > * {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
 body {
   margin: 0;
 }
