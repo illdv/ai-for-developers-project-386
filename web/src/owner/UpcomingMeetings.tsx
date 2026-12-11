@@ -25,7 +25,8 @@ export function UpcomingMeetings() {
         </Box>
       ) : null}
       {state.status === "ok" && state.meetings.length > 0 ? (
-        <Table.ScrollContainer minWidth={480} type="native" w="100%">
+        // Уже 480 px колонки «Когда» и «Гость» ломаются по слогам — дальше прокрутка.
+        <Table.ScrollContainer minWidth={480} type="native">
           <Table striped>
             <Table.Thead>
               <Table.Tr>

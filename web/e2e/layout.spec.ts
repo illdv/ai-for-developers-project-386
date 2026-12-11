@@ -15,16 +15,17 @@ function luminance(color: string): number {
 }
 
 // Контраст WCAG между цветом текста заголовка и фоном страницы. Колбэки
-// evaluate выполняются в браузере; e2e компилируется без lib DOM, поэтому
-// стиль читается через окно элемента.
+// evaluate выполняются в браузере; стиль читается через окно элемента
+// (e2e-tsconfig без lib DOM, глобального getComputedStyle там нет).
 async function contrastWithPage(page: Page, heading: Locator): Promise<number> {
-  type StyledElement = {
-    ownerDocument: { defaultView: { getComputedStyle: (el: unknown) => Record<string, string> } };
-  };
-  const style = (el: unknown, prop: string) =>
-    (el as StyledElement).ownerDocument.defaultView.getComputedStyle(el)[prop];
-  const text = luminance(await heading.evaluate(style, "color"));
-  const background = luminance(await page.locator("body").evaluate(style, "backgroundColor"));
+  const text = luminance(
+    await heading.evaluate((el) => el.ownerDocument.defaultView!.getComputedStyle(el).color),
+  );
+  const background = luminance(
+    await page
+      .locator("body")
+      .evaluate((el) => el.ownerDocument.defaultView!.getComputedStyle(el).backgroundColor),
+  );
   const [hi, lo] = text > background ? [text, background] : [background, text];
   return (hi + 0.05) / (lo + 0.05);
 }
