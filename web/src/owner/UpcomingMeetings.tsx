@@ -12,7 +12,7 @@ export function UpcomingMeetings() {
   });
 
   return (
-    <Stack w="100%">
+    <Stack w="100%" miw={0}>
       <Title order={2}>Предстоящие встречи</Title>
       {state.status === "loading" ? <Loader /> : null}
       {state.status === "error" ? (
@@ -25,35 +25,38 @@ export function UpcomingMeetings() {
         </Box>
       ) : null}
       {state.status === "ok" && state.meetings.length > 0 ? (
-        <Table striped>
-          <Table.Thead>
-            <Table.Tr>
-              <Table.Th>Тип</Table.Th>
-              <Table.Th>Когда (МСК)</Table.Th>
-              <Table.Th>Гость</Table.Th>
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {state.meetings.map((meeting) => (
-              // Встречи не пересекаются: начало однозначно задаёт строку.
-              <Table.Tr key={meeting.start}>
-                <Table.Td>
-                  <Text fw={700}>{meeting.eventType.title}</Text>
-                  <Text fz="xs" c="dimmed">
-                    {formatDuration(meeting.eventType.durationMinutes)}
-                  </Text>
-                </Table.Td>
-                <Table.Td>{formatMeetingTime(meeting.start, meeting.end)}</Table.Td>
-                <Table.Td>
-                  <Text>{meeting.guestName}</Text>
-                  <Text fz="xs" c="dimmed">
-                    {meeting.guestEmail}
-                  </Text>
-                </Table.Td>
+        // Уже 480 px колонки «Когда» и «Гость» ломаются по слогам — дальше прокрутка.
+        <Table.ScrollContainer minWidth={480} type="native">
+          <Table striped>
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th>Тип</Table.Th>
+                <Table.Th>Когда (МСК)</Table.Th>
+                <Table.Th>Гость</Table.Th>
               </Table.Tr>
-            ))}
-          </Table.Tbody>
-        </Table>
+            </Table.Thead>
+            <Table.Tbody>
+              {state.meetings.map((meeting) => (
+                // Встречи не пересекаются: начало однозначно задаёт строку.
+                <Table.Tr key={meeting.start}>
+                  <Table.Td>
+                    <Text fw={700}>{meeting.eventType.title}</Text>
+                    <Text fz="xs" c="dimmed">
+                      {formatDuration(meeting.eventType.durationMinutes)}
+                    </Text>
+                  </Table.Td>
+                  <Table.Td>{formatMeetingTime(meeting.start, meeting.end)}</Table.Td>
+                  <Table.Td>
+                    <Text>{meeting.guestName}</Text>
+                    <Text fz="xs" c="dimmed">
+                      {meeting.guestEmail}
+                    </Text>
+                  </Table.Td>
+                </Table.Tr>
+              ))}
+            </Table.Tbody>
+          </Table>
+        </Table.ScrollContainer>
       ) : null}
     </Stack>
   );

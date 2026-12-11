@@ -3,7 +3,7 @@ import {
   Box,
   Button,
   Container,
-  Group,
+  Flex,
   NumberInput,
   Stack,
   Textarea,
@@ -64,8 +64,9 @@ export function OwnerPage() {
 
   return (
     <Container size="lg" py="xl">
-      <Group align="flex-start" gap="xl" wrap="nowrap">
-        <Box component="form" onSubmit={submit} noValidate miw={340} maw={420} w="100%">
+      {/* Телефон: список встреч под формой; от md — рядом. */}
+      <Flex direction={{ base: "column", md: "row" }} align="flex-start" gap="xl">
+        <Box component="form" onSubmit={submit} noValidate w="100%" miw={0} maw={{ md: 420 }}>
           <Stack>
             <Title order={2}>Создать тип встречи</Title>
             {result ? (
@@ -116,7 +117,7 @@ export function OwnerPage() {
         </Box>
 
         <UpcomingMeetings />
-      </Group>
+      </Flex>
     </Container>
   );
 }
